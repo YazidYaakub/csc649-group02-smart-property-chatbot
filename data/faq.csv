@@ -1,0 +1,4 @@
+Question,Answer
+What can this chatbot do?,This is a placeholder answer. Replace these rows with real Q&A pairs from our chosen domain.
+Where does the data come from?,This is a placeholder answer. Write the real source of our dataset in data/SOURCE.md.
+How many Q&A pairs do we need?,At least 30. More is better for good answers.

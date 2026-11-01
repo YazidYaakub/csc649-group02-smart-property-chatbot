@@ -42,7 +42,28 @@ This is called **RAG (Retrieval-Augmented Generation)**. See the Week 5 slides.
 | `tests/` | Test questions with expected answers, plus a script that checks them | Domain Specialist + Leader |
 | `docs/` | Architecture diagram, slides, meeting notes | Everyone |
 
-> The `.gitkeep` files only exist so the empty folders show up on GitHub. Delete it once you add a real file to that folder.
+### Starter files (placeholders, to be replaced)
+
+| File | What it is now | What it should become |
+|------|----------------|-----------------------|
+| `src/chatbot.py` | `answer()` returns a fake reply | Real RAG: search `data/faq.csv` and ask Gemini |
+| `app/app.py` | Basic chat page that already works | Nicer page: hints, example questions, sources |
+| `data/faq.csv` | 3 example rows showing the format | 30+ real Q&A pairs from our domain |
+| `tests/questions.csv` | 3 example test questions | ~20 questions incl. out-of-scope ones ("I don't know") |
+
+Look for `# TODO (your role)` comments in the code. Those are your tasks.
+
+> ⚠️ **Do not change** the name, inputs or outputs of `answer(question) -> (reply, sources)` in `src/chatbot.py`. Everyone's code depends on it.
+
+### Why there's no "chunking" step
+Our dataset is a Q&A CSV, so **each Q&A row is already one chunk**. Long documents (web pages, PDFs) must be turned into Q&A pairs during data preparation.
+
+## Branches
+
+| Branch | Purpose |
+|--------|---------|
+| `develop` | **Where we work.** All Pull Requests go here. |
+| `main` | Final, stable version only. **Only the Leader** merges `develop` → `main`. |
 
 ## How to work on this repo (please read)
 
@@ -54,13 +75,14 @@ The lecturer checks our GitHub history, so **everyone must commit from their own
 - ✅ **One GitHub Issue per task.** Take an Issue, then work on it.
 - ✅ **Work on a branch**, then open a Pull Request (PR). A teammate must review it before it is merged.
 - ❌ **Never commit API keys.** Put your key in `.env` (copy `.env.example`). `.env` is already ignored by git.
-- ❌ **Never force-push to `main`.**
+- ❌ **Never push directly to `main` or `develop`.** Always use a Pull Request.
+- ❌ **Never force-push.**
 - ❌ **Only edit files in your own folder** unless you agreed it with the team.
 
 ### Step by step (each task)
 ```bash
 # 1. Get the latest code
-git checkout main
+git checkout develop
 git pull
 
 # 2. Make a branch for your task (use the Issue number)
@@ -73,7 +95,7 @@ git commit -m "Add 20 recipe Q&A pairs (#12)"
 # 4. Upload your branch
 git push -u origin 12-add-recipe-questions
 ```
-5. On GitHub, click **"Compare & pull request"**, write what you changed, and ask a teammate to review.
+5. On GitHub, click **"Compare & pull request"**. Make sure the base branch is **`develop`**, write what you changed, and ask a teammate to review.
 6. Once it is approved, merge it. Done!
 
 ### Using AI tools (ChatGPT / Claude / Cursor, etc.)
@@ -93,4 +115,29 @@ That's fine, but:
 
 ## How to run
 
-_Coming soon, once the code is ready._
+You need **Python 3.10 or newer**.
+
+```bash
+# 1. Download the project (first time only)
+git clone https://github.com/YazidYaakub/csc649-groupNN-rag-chatbot.git
+cd csc649-groupNN-rag-chatbot
+
+# 2. Create a virtual environment (first time only)
+python3 -m venv .venv
+
+# 3. Turn it on (every time you open a new terminal)
+source .venv/bin/activate        # Mac / Linux
+.venv\Scripts\activate           # Windows
+
+# 4. Install the libraries (first time, or when requirements.txt changes)
+pip install -r requirements.txt
+
+# 5. Add your Gemini API key (first time only)
+cp .env.example .env             # Windows: copy .env.example .env
+#    then open .env and paste your key from https://ai.google.dev
+
+# 6. Start the chatbot
+python app/app.py
+```
+
+Open the link it prints (usually http://127.0.0.1:7860). For now it gives placeholder answers. That's expected.
