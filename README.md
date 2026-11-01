@@ -9,28 +9,18 @@ A simple chatbot for **one topic** (domain). When a user asks a question, the ch
 1. Looks for the most similar questions in **our own Q&A dataset** (a CSV file)
 2. Gives those Q&As to an AI model (e.g. Gemini) as "context"
 3. The AI writes an answer **using only that context** and shows where the answer came from
-4. If the answer is not in our data, it says **"I don't know"** instead of making things up
+4. If the answer is not in our data, it says **"I am unable to provide the answer at this time, it is beyond my knowledge."** instead of making things up
 
 This is called **RAG (Retrieval-Augmented Generation)**. See the Week 5 slides.
-
-### Domain options (pick one)
-
-| # | Domain | Dataset |
-|---|--------|---------|
-| 1 | Tourism / UNESCO World Heritage | https://www.kaggle.com/datasets/rishabhbhartiya/unesco-world-heritage-updated-2024 |
-| 2 | Recipe | https://www.kaggle.com/code/paultimothymooney/explore-recipe-nlg-dataset |
-| 3 | Movie (Netflix) | https://www.kaggle.com/code/ashfakyeafi/movie-recommendation-system/input |
-
-**Chosen domain:** _TBD_
 
 ## Team
 
 | Name | GitHub username | Role | Responsible for |
 |------|-----------------|------|-----------------|
-| _TBD_ | | Project Leader | Repo, reviews, README, putting everything together |
-| _TBD_ | | Domain Specialist | `data/` (Q&A CSV) and `tests/` (test questions) |
-| _TBD_ | | Backend Developer | `src/` (search + AI model + prompt) |
-| _TBD_ | | Frontend Developer | `app/` (the chat web page) |
+| Yazid | YazidYaakub | Project Leader | Repo, reviews, README, putting everything together |
+| Zubair | | Domain Specialist | `data/` (Q&A CSV) and `tests/` (test questions) |
+| Qaiyum | | Backend Developer | `src/` (search + AI model + prompt) |
+| Syafiq | | Frontend Developer | `app/` (the chat web page) |
 
 ## Folder structure
 
@@ -49,7 +39,7 @@ This is called **RAG (Retrieval-Augmented Generation)**. See the Week 5 slides.
 | `src/chatbot.py` | `answer()` returns a fake reply | Real RAG: search `data/faq.csv` and ask Gemini |
 | `app/app.py` | Basic chat page that already works | Nicer page: hints, example questions, sources |
 | `data/faq.csv` | 3 example rows showing the format | 30+ real Q&A pairs from our domain |
-| `tests/questions.csv` | 3 example test questions | ~20 questions incl. out-of-scope ones ("I don't know") |
+| `tests/questions.csv` | 3 example test questions | ~20 questions incl. out-of-scope ones (bot should refuse) |
 
 Look for `# TODO (your role)` comments in the code. Those are your tasks.
 
@@ -73,11 +63,24 @@ The lecturer checks our GitHub history, so **everyone must commit from their own
 - ✅ **Commit from your own GitHub account**, not someone else's laptop
 - ✅ **At least 10 meaningful commits each**, on **5+ different days**, across **3+ weeks**. Commit a little every week. Don't do it all on the last day.
 - ✅ **One GitHub Issue per task.** Take an Issue, then work on it.
-- ✅ **Work on a branch**, then open a Pull Request (PR). A teammate must review it before it is merged.
+- ✅ **Every change gets its own new branch** (made from `develop`), then a Pull Request (PR) back into `develop`. A teammate must review it before it is merged.
 - ❌ **Never commit API keys.** Put your key in `.env` (copy `.env.example`). `.env` is already ignored by git.
 - ❌ **Never push directly to `main` or `develop`.** Always use a Pull Request.
 - ❌ **Never force-push.**
 - ❌ **Only edit files in your own folder** unless you agreed it with the team.
+
+### Branch names
+
+Never work directly on `develop` or `main`. Make a **new branch for every change**, named `<type>/<short-description>`:
+
+| Prefix | Use it when you… | Example |
+|--------|------------------|---------|
+| `feat/` | add something new | `feat/gemini-retrieval`, `feat/example-questions` |
+| `fix/` | fix a bug | `fix/empty-input-crash` |
+| `chore/` | tidy up, update docs, data or setup (no new feature) | `chore/update-readme`, `chore/add-30-qa-pairs` |
+| `perf/` | make it faster or better without new features | `perf/cache-embeddings` |
+
+Use lowercase and dashes, no spaces.
 
 ### Step by step (each task)
 ```bash
@@ -85,15 +88,15 @@ The lecturer checks our GitHub history, so **everyone must commit from their own
 git checkout develop
 git pull
 
-# 2. Make a branch for your task (use the Issue number)
-git checkout -b 12-add-recipe-questions
+# 2. Make a new branch for your task
+git checkout -b feat/example-questions
 
 # 3. Do your work, then save it
 git add .
-git commit -m "Add 20 recipe Q&A pairs (#12)"
+git commit -m "Add example questions to chat page (#12)"
 
 # 4. Upload your branch
-git push -u origin 12-add-recipe-questions
+git push -u origin feat/example-questions
 ```
 5. On GitHub, click **"Compare & pull request"**. Make sure the base branch is **`develop`**, write what you changed, and ask a teammate to review.
 6. Once it is approved, merge it. Done!

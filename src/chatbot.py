@@ -13,7 +13,8 @@ DOMAIN = "TBD"  # TODO (Leader): change once we pick our domain, e.g. "UNESCO Wo
 
 SYSTEM_PROMPT = f"""You are a helpful chatbot about {DOMAIN}.
 Only answer questions about {DOMAIN}.
-If the answer is not in the context, say "I don't know."
+If the answer is not in the context, say exactly:
+"I am unable to provide the answer at this time, it is beyond my knowledge."
 Keep answers short and helpful."""
 
 
