@@ -1,7 +1,7 @@
 """
-The chat web page. Owner: Frontend Developer.
+The chat web page (Gradio).
 
-Run from the project folder:  python app/app.py
+Run from the project folder:  uv run app/app.py
 Then open the link it prints, e.g. http://127.0.0.1:7860
 """
 
@@ -17,16 +17,17 @@ from src.chatbot import answer
 
 
 def respond(message, history):
-    # TODO (Frontend): if the message is empty, show a friendly hint
-    #   e.g. "Please type a question. Try: ..."
     reply, sources = answer(message)
-    # TODO (Frontend): make the sources look nicer
+    if not sources:
+        return reply
     return reply + "\n\n**Sources:**\n" + "\n".join(f"- {s}" for s in sources)
 
 
 gr.ChatInterface(
     fn=respond,
-    title="Domain Chatbot",  # TODO (Frontend): change once we pick our domain
-    description="Ask me a question.",  # TODO (Frontend): explain what the bot can help with
-    # TODO (Frontend): add example questions with examples=[...]
+    title="B40 Health Assistant",
+    description=(
+        "Find PeKa B40 panel clinics across Malaysia (address, phone number, map) "
+        "and get answers about the PeKa Sihat and Skim Perubatan MADANI programmes."
+    ),
 ).launch()
