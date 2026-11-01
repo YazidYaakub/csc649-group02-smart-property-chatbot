@@ -1,0 +1,96 @@
+# CSC649 Group Project – Domain Chatbot (RAG)
+
+> **Status:** Setting up. Domain not decided yet. The repo name will change once we pick a domain.
+
+## What we are building
+
+A simple chatbot for **one topic** (domain). When a user asks a question, the chatbot:
+
+1. Looks for the most similar questions in **our own Q&A dataset** (a CSV file)
+2. Gives those Q&As to an AI model (e.g. Gemini) as "context"
+3. The AI writes an answer **using only that context** and shows where the answer came from
+4. If the answer is not in our data, it says **"I don't know"** instead of making things up
+
+This is called **RAG (Retrieval-Augmented Generation)**. See the Week 5 slides.
+
+### Domain options (pick one)
+
+| # | Domain | Dataset |
+|---|--------|---------|
+| 1 | Tourism / UNESCO World Heritage | https://www.kaggle.com/datasets/rishabhbhartiya/unesco-world-heritage-updated-2024 |
+| 2 | Recipe | https://www.kaggle.com/code/paultimothymooney/explore-recipe-nlg-dataset |
+| 3 | Movie (Netflix) | https://www.kaggle.com/code/ashfakyeafi/movie-recommendation-system/input |
+
+**Chosen domain:** _TBD_
+
+## Team
+
+| Name | GitHub username | Role | Responsible for |
+|------|-----------------|------|-----------------|
+| _TBD_ | | Project Leader | Repo, reviews, README, putting everything together |
+| _TBD_ | | Domain Specialist | `data/` (Q&A CSV) and `tests/` (test questions) |
+| _TBD_ | | Backend Developer | `src/` (search + AI model + prompt) |
+| _TBD_ | | Frontend Developer | `app/` (the chat web page) |
+
+## Folder structure
+
+| Folder | What goes inside | Owner |
+|--------|------------------|-------|
+| `data/` | Our Q&A CSV file (columns: `Question`, `Answer`, **at least 30 rows**) and a note saying where the data came from | Domain Specialist |
+| `src/` | The chatbot "brain": finding similar questions, the system prompt, calling the AI model | Backend Developer |
+| `app/` | The user interface (chat window) | Frontend Developer |
+| `tests/` | Test questions with expected answers, plus a script that checks them | Domain Specialist + Leader |
+| `docs/` | Architecture diagram, slides, meeting notes | Everyone |
+
+> The `.gitkeep` files only exist so the empty folders show up on GitHub. Delete it once you add a real file to that folder.
+
+## How to work on this repo (please read)
+
+The lecturer checks our GitHub history, so **everyone must commit from their own account**.
+
+### Rules
+- ✅ **Commit from your own GitHub account**, not someone else's laptop
+- ✅ **At least 10 meaningful commits each**, on **5+ different days**, across **3+ weeks**. Commit a little every week. Don't do it all on the last day.
+- ✅ **One GitHub Issue per task.** Take an Issue, then work on it.
+- ✅ **Work on a branch**, then open a Pull Request (PR). A teammate must review it before it is merged.
+- ❌ **Never commit API keys.** Put your key in `.env` (copy `.env.example`). `.env` is already ignored by git.
+- ❌ **Never force-push to `main`.**
+- ❌ **Only edit files in your own folder** unless you agreed it with the team.
+
+### Step by step (each task)
+```bash
+# 1. Get the latest code
+git checkout main
+git pull
+
+# 2. Make a branch for your task (use the Issue number)
+git checkout -b 12-add-recipe-questions
+
+# 3. Do your work, then save it
+git add .
+git commit -m "Add 20 recipe Q&A pairs (#12)"
+
+# 4. Upload your branch
+git push -u origin 12-add-recipe-questions
+```
+5. On GitHub, click **"Compare & pull request"**, write what you changed, and ask a teammate to review.
+6. Once it is approved, merge it. Done!
+
+### Using AI tools (ChatGPT / Claude / Cursor, etc.)
+That's fine, but:
+- Tell the AI which folder you own and ask it **not to touch other folders**
+- **Read and understand** what it wrote. You will have to explain your part in the presentation.
+- Test it before you open a PR
+
+## Important dates
+
+| When | What |
+|------|------|
+| Week 5 | Pick and register our domain |
+| **By 8 Nov** | Add lecturer (**tengkuzatul**) to the repo |
+| 23–29 Nov | Submission |
+| 30 Nov – 6 Dec | Presentation |
+
+## How to run
+
+_Coming soon, once the code is ready._
