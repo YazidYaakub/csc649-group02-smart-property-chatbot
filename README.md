@@ -115,29 +115,40 @@ That's fine, but:
 
 ## How to run
 
-You need **Python 3.10 or newer**.
+We use **[uv](https://docs.astral.sh/uv/)** to manage Python and libraries. You don't need to install Python yourself; uv does it.
+
+### First time only
 
 ```bash
-# 1. Download the project (first time only)
+# 1. Install uv
+curl -LsSf https://astral.sh/uv/install.sh | sh                        # Mac / Linux
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # Windows
+#    then close and reopen your terminal
+
+# 2. Download the project
 git clone https://github.com/YazidYaakub/csc649-groupNN-rag-chatbot.git
 cd csc649-groupNN-rag-chatbot
 
-# 2. Create a virtual environment (first time only)
-python3 -m venv .venv
-
-# 3. Turn it on (every time you open a new terminal)
-source .venv/bin/activate        # Mac / Linux
-.venv\Scripts\activate           # Windows
-
-# 4. Install the libraries (first time, or when requirements.txt changes)
-pip install -r requirements.txt
-
-# 5. Add your Gemini API key (first time only)
+# 3. Add your Gemini API key
 cp .env.example .env             # Windows: copy .env.example .env
 #    then open .env and paste your key from https://ai.google.dev
+```
 
-# 6. Start the chatbot
-python app/app.py
+### Every time
+
+```bash
+uv sync            # install / update libraries (the first run takes a few minutes)
+uv run app/app.py  # start the chatbot
 ```
 
 Open the link it prints (usually http://127.0.0.1:7860). For now it gives placeholder answers. That's expected.
+
+### Adding a new library
+
+```bash
+uv add <library-name>     # e.g. uv add numpy
+uv export --no-hashes --no-header --no-emit-project -o requirements.txt
+```
+Commit `pyproject.toml`, `uv.lock` **and** `requirements.txt` together.
+
+> `requirements.txt` is **generated** by uv for anyone not using uv (`pip install -r requirements.txt`). Don't edit it by hand.
