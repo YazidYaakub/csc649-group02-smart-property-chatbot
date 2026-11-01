@@ -48,13 +48,6 @@ Look for `# TODO (your role)` comments in the code. Those are your tasks.
 ### Why there's no "chunking" step
 Our dataset is a Q&A CSV, so **each Q&A row is already one chunk**. Long documents (web pages, PDFs) must be turned into Q&A pairs during data preparation.
 
-## Branches
-
-| Branch | Purpose |
-|--------|---------|
-| `develop` | **Where we work.** All Pull Requests go here. |
-| `main` | Final, stable version only. **Only the Leader** merges `develop` → `main`. |
-
 ## How to work on this repo (please read)
 
 The lecturer checks our GitHub history, so **everyone must commit from their own account**.
@@ -63,15 +56,15 @@ The lecturer checks our GitHub history, so **everyone must commit from their own
 - ✅ **Commit from your own GitHub account**, not someone else's laptop
 - ✅ **At least 10 meaningful commits each**, on **5+ different days**, across **3+ weeks**. Commit a little every week. Don't do it all on the last day.
 - ✅ **One GitHub Issue per task.** Take an Issue, then work on it.
-- ✅ **Every change gets its own new branch** (made from `develop`), then a Pull Request (PR) back into `develop`. A teammate must review it before it is merged.
+- ✅ **Every change gets its own new branch** (made from `main`), then a Pull Request (PR) back into `main`. A teammate must review it before it is merged.
 - ❌ **Never commit API keys.** Put your key in `.env` (copy `.env.example`). `.env` is already ignored by git.
-- ❌ **Never push directly to `main` or `develop`.** Always use a Pull Request.
+- ❌ **Never push directly to `main`.** Always use a Pull Request.
 - ❌ **Never force-push.**
 - ❌ **Only edit files in your own folder** unless you agreed it with the team.
 
 ### Branch names
 
-Never work directly on `develop` or `main`. Make a **new branch for every change**, named `<type>/<short-description>`:
+Never work directly on `main`. Make a **new branch for every change**, named `<type>/<short-description>`:
 
 | Prefix | Use it when you… | Example |
 |--------|------------------|---------|
@@ -85,7 +78,7 @@ Use lowercase and dashes, no spaces.
 ### Step by step (each task)
 ```bash
 # 1. Get the latest code
-git checkout develop
+git checkout main
 git pull
 
 # 2. Make a new branch for your task
@@ -98,7 +91,7 @@ git commit -m "Add example questions to chat page (#12)"
 # 4. Upload your branch
 git push -u origin feat/example-questions
 ```
-5. On GitHub, click **"Compare & pull request"**. Make sure the base branch is **`develop`**, write what you changed, and ask a teammate to review.
+5. On GitHub, click **"Compare & pull request"**. Make sure the base branch is **`main`**, write what you changed, and ask a teammate to review.
 6. Once it is approved, merge it. Done!
 
 ### Using AI tools (ChatGPT / Claude / Cursor, etc.)
