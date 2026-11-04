@@ -1,28 +1,56 @@
-# CSC649 Group Project – Domain Chatbot (RAG)
+# Smart Property Chatbot
 
-> **Status:** Setting up. Domain not decided yet. The repo name will change once we pick a domain.
+A domain-specific chatbot for answering questions about Malaysian property information using Retrieval-Augmented Generation (RAG).
 
-## What we are building
+Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-A simple chatbot for **one topic** (domain). When a user asks a question, the chatbot:
+> **Status: In development.**
 
-1. Looks for the most similar questions in **our own Q&A dataset** (a CSV file)
-2. Gives those Q&As to an AI model (e.g. Gemini) as "context"
-3. The AI writes an answer **using only that context** and shows where the answer came from
-4. If the answer is not in our data, it says **"I am unable to provide the answer at this time, it is beyond my knowledge."** instead of making things up
+## 1. Purpose
 
-This is called **RAG (Retrieval-Augmented Generation)**. See the Week 5 slides.
+Property datasets contain information which is difficult to explore and understand. This project aims to provide a conversational interface to a curated set of property questions and answers.
 
-## Team
+## 2. Scope
+### Coverage
+For the first release, the chatbot will:
 
-| Name | GitHub username | Role | Responsible for |
-|------|-----------------|------|-----------------|
-| Yazid | YazidYaakub | Project Leader | Repo, reviews, README, putting everything together |
-| Zubair | | Domain Specialist | `data/` (Q&A CSV) and `tests/` (test questions) |
-| Qaiyum | | Backend Developer | `src/` (search + AI model + prompt) |
-| Syafiq | | Frontend Developer | `app/` (the chat web page) |
+- Answer property questions supported by the approved Q&A dataset.
 
-## Folder structure
+- Retrieve relevant Q&A pairs when users phrase questions differently.
+
+- Generate a concise answer grounded in the retrieved information.
+
+- Display the Q&A records used as sources.
+
+- Decline questions that the available knowledge cannot answer.
+
+
+### Boundaries
+
+This is a **property FAQ assistant**. The chatbot **does not provide**:
+
+- Live property availability or continuously updated prices.
+
+- Price predictions or guaranteed investment returns.
+
+- Personalised legal, financial, or mortgage advice.
+
+- Answers unsupported by the approved dataset.
+
+
+==🟡All prices, counts, and property details is based on dataset snapshot and does not reflect the verified current market conditions.==
+
+## 3. Team and responsibilities
+
+| Member | GitHub account                                | Role               | Main responsibilities                                                  |
+| ------ | --------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| Yazid  | [YazidYaakub](https://github.com/YazidYaakub) | Project Leader     | Issues, board, coordination, README, integration, submission           |
+| Zubair | [ZubairAzimm](https://github.com/ZubairAzimm) | Domain Specialist  | Dataset preparation, source documentation, expected answers            |
+| Qaiyum | [qai94](https://github.com/qai94)             | Backend Developer  | Data validation, retrieval, model integration, prompts, error handling |
+| Syafiq | [mohdsyafiq](https://github.com/mohdsyafiq)   | Frontend Developer | Chat interface, guidance, examples, source presentation                |
+
+
+## 4. Folder structure
 
 | Folder | What goes inside | Owner |
 |--------|------------------|-------|
