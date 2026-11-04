@@ -1,4 +1,21 @@
 question,expected_answer,in_scope
-What can this chatbot do?,It answers questions about our chosen domain.,yes
-How many Q&A pairs do we need?,At least 30.,yes
-Who won the 2022 World Cup?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+How much does a terrace house cost in Taman Sutera JB?,"RM 540,000 to RM 1,000,000 (7 listings).",yes
+Got any condos in Penang? How much?,"QuayWest Residence (Batu Uban) at RM 788,000.",yes
+cheapest terrace house penang,"RM 278,000 in Juru Heights.",yes
+Which place in Johor Bahru has the priciest property?,"A Bungalow / Detached House at RM 10,000,000.",yes
+How many properties are there in the Klang Valley?,"Over 3,000 properties across Selangor, Kuala Lumpur and Putrajaya.",yes
+Are there freehold homes in Selangor and KL?,"Yes, 1,677 Freehold properties.",yes
+How far is the train station from Mont Kiara?,2.93 km to 4.45 km (average 3.89 km).,yes
+What is the price range of houses in Puchong?,"RM 208,000 to RM 5,000,000 (444 listings).",yes
+Do you have listings in Sabah?,"Yes, 233 listings in Sabah (RM 210,000 to RM 3,900,000).",yes
+Which state is the most expensive to buy property in?,"Kuala Lumpur, median about RM 1,478,000.",yes
+What's the typical rent for an apartment in KL?,"Median RM 1,600 per month (Selangor RM 1,250).",yes
+How many malls are near USJ Heights?,6 shopping malls and 26 supermarkets within 3 km.,yes
+Can I get the monthly maintenance fee for a condo?,The dataset does not include loan installments or maintenance fees.,yes
+"I wanted to find strata title property in Selangor, please list all type of property","I am unable to provide the answer at this time, it is beyond my knowledge.",no
+What will property prices in Kuala Lumpur be in 2030?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+What is the current bank interest rate for a home loan?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+Should I buy or rent a house? Give me financial advice.,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+Is this property still available for viewing today?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+Who won the Malaysian general election?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
+Can you give me a nasi lemak recipe?,"I am unable to provide the answer at this time, it is beyond my knowledge.",no
