@@ -3,7 +3,7 @@ The chatbot backend. Owner: Backend Developer.
 Preserve the interface:
     answer(question) -> (reply, sources)
 """
-
+import json
 import os
 from pathlib import Path
 
@@ -87,9 +87,49 @@ def build_prompt(question: str, rows: pd.DataFrame) -> str:
         f"User question:\n{question.strip()}"
     )
 
+def parse_response(
+    text: str,
+    rows: pd.DataFrame,
+) -> tuple[str, list[str]]:
+    # decode Gemini's JSON response and validate its structure
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("Gemini returned an invalid response structure.")
+
+    reply = data.get("reply")
+    source_ids = data.get("source_ids")
+
+    if not isinstance(reply, str) or not reply.strip():
+        raise ValueError("Gemini returned no answer.")
+
+    if not isinstance(source_ids, list) or any(
+        type(source_id) is not int for source_id in source_ids
+    ):
+        raise ValueError("Gemini returned invalid source IDs.")
+
+    reply = reply.strip()
+    if reply == REFUSAL:
+        return reply, []
+
+    # accept only source IDs that match the retrieved rows
+    available = {
+        int(index) + 1: row["Question"]
+        for index, row in rows.iterrows()
+    }
+    if not source_ids or any(
+        source_id not in available for source_id in source_ids
+    ):
+        raise ValueError("The answer lacks valid supporting FAQ sources.")
+
+    # Remove repeated IDs while preserving citation order.
+    sources = [
+        available[source_id]
+        for source_id in dict.fromkeys(source_ids)
+    ]
+    return reply, sources
 
 def answer(question: str) -> tuple[str, list[str]]:
-    # load API key from .env file in project root
+    # load project configuration and API key from .env file
     env_path = Path(__file__).resolve().parent.parent / ".env"
     load_dotenv(env_path)
     key = os.getenv("GEMINI_API_KEY")
@@ -97,11 +137,34 @@ def answer(question: str) -> tuple[str, list[str]]:
     if not key:
         raise ValueError("GEMINI_API_KEY is missing.")
 
-    # retrieve relevant FAQ rows and build prompt
     rows = retrieve(question)
     prompt = build_prompt(question, rows)
 
-    # waiting timeout increased to 120s to handle large FAQ context
+    # request answer and source IDs
+    response_schema = {
+        "type": "object",
+        "properties": {
+            "reply": {"type": "string"},
+            "source_ids": {
+                "type": "array",
+                "items": {"type": "integer"},
+            },
+        },
+        "required": ["reply", "source_ids"],
+    }
+
+    # scope rules and answer style as in SYSTEM_PROMPT
+    instructions = (
+        SYSTEM_PROMPT
+        + "\n\nReturn the answer in the JSON 'reply' field. "
+        "In 'source_ids', include only numeric IDs from [FAQ N] labels "
+        "whose answers directly support your reply. "
+        "Do not include unrelated retrieved rows. "
+        "For unsupported questions, put the exact refusal sentence "
+        "in 'reply' and use an empty 'source_ids' list."
+    )
+
+    # waiting timeout is set to 120 seconds to accommodate longer responses
     with genai.Client(
         api_key=key,
         http_options=types.HttpOptions(
@@ -113,15 +176,11 @@ def answer(question: str) -> tuple[str, list[str]]:
             model=GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
+                system_instruction=instructions,
+                response_mime_type="application/json",
+                response_json_schema=response_schema,
             ),
         )
 
-    reply = (response.text or "").strip()
-
-    if not reply:
-        raise ValueError("Gemini returned no answer.")
-
-    # refusal message is not a valid answer, so return empty sources list
-    sources = [] if reply == REFUSAL else rows["Question"].tolist()
-    return reply, sources
+    # validate source IDs and return answer with supporting FAQ sources
+    return parse_response(response.text or "", rows)
