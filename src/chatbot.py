@@ -4,7 +4,13 @@ Preserve the interface:
     answer(question) -> (reply, sources)
 """
 
+import os
+from pathlib import Path
+
 import pandas as pd
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 from sentence_transformers import util
 
 from src.embedding_index import get_embedder, get_faq_index
@@ -83,7 +89,39 @@ def build_prompt(question: str, rows: pd.DataFrame) -> str:
 
 
 def answer(question: str) -> tuple[str, list[str]]:
-    # textholder which will be replaced with LLM answer in future
-    reply = f"This is a placeholder answer. You asked: {question}"
-    sources = ["(no sources yet)"]
+    # load API key from .env file in project root
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    load_dotenv(env_path)
+    key = os.getenv("GEMINI_API_KEY")
+
+    if not key:
+        raise ValueError("GEMINI_API_KEY is missing.")
+
+    # retrieve relevant FAQ rows and build prompt
+    rows = retrieve(question)
+    prompt = build_prompt(question, rows)
+
+    # waiting timeout increased to 120s to handle large FAQ context
+    with genai.Client(
+        api_key=key,
+        http_options=types.HttpOptions(
+            timeout=120000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    ) as client:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+            ),
+        )
+
+    reply = (response.text or "").strip()
+
+    if not reply:
+        raise ValueError("Gemini returned no answer.")
+
+    # refusal message is not a valid answer, so return empty sources list
+    sources = [] if reply == REFUSAL else rows["Question"].tolist()
     return reply, sources
