@@ -49,13 +49,13 @@ When a question is outside the dataset, the chatbot replies with exactly:
 
 The chatbot's knowledge is **`data/faq.csv`**: 39 question and answer pairs about Malaysian residential property (columns: `Question`, `Answer`, UTF-8).
 
-The Q&A pairs were written by the Domain Specialist from three raw datasets kept in `data/`:
+The Q&A pairs were written by the Domain Specialist from three public Kaggle datasets, kept in `data/`:
 
-| File | What it contains | Rows |
-|------|------------------|------|
-| `Malaysia_property_data.csv` | Property listings for sale: price, property type, tenure, furnishing, location and nearby amenities | 7,353 |
-| `mudah-apartment-kl-selangor.csv` | Apartment and condominium rental listings in Kuala Lumpur and Selangor | 19,991 |
-| `malaysia_house_price_data_2025.csv` | Median price, price per sq ft and number of transactions per township (2025) | 2,000 |
+| File | What it contains | Rows | Source |
+|------|------------------|------|--------|
+| `Malaysia_property_data.csv` | Property listings for sale: price, property type, tenure, furnishing, location and nearby amenities | 7,353 | [Malaysia Residential Real Estate](https://www.kaggle.com/datasets/octopus69/malaysia-residential-real-estate) |
+| `mudah-apartment-kl-selangor.csv` | Apartment and condominium rental listings in Kuala Lumpur and Selangor | 19,991 | [Rent Pricing Kuala Lumpur, Malaysia](https://www.kaggle.com/datasets/ariewijaya/rent-pricing-kuala-lumpur-malaysi) |
+| `malaysia_house_price_data_2025.csv` | Median price, price per sq ft and number of transactions per township (2025) | 2,000 | [House Prices in Malaysia 2025](https://www.kaggle.com/datasets/lyhatt/house-prices-in-malaysia-2025) |
 
 Numbers in the answers (prices, counts, distances) were calculated from these files and spot-checked against them.
 
