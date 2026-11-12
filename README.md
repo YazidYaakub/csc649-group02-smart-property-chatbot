@@ -96,7 +96,21 @@ The app only talks to the chatbot through one function, `answer(question) -> (re
 ### Why there's no "chunking" step
 The Week 5 RAG pipeline splits long documents into chunks before embedding. Our dataset is a Q&A CSV, so **each Q&A pair is already one chunk** ("Project RAG with a Q&A CSV" slide). Turning the raw property datasets into short Q&A pairs during data preparation replaces the chunking step.
 
-## 6. Folder structure
+## 6. Limitations
+
+- **Snapshot data.** Prices and listings come from datasets collected at one point in time. They are not live and may be out of date.
+- **Only what is in the FAQ.** The chatbot can only answer the 39 Q&A topics. Questions that the raw datasets could answer, but that are not in `faq.csv`, are refused.
+- **Approximate counts.** Some counts depend on how a place name is matched in the raw data (e.g. area name vs full address), so a different filter can give a slightly different number.
+- **Retrieval mistakes.** If the closest FAQ question is the wrong one, the answer will be wrong or the bot will refuse. Similar place names can be confused.
+- **English only.** The embedding model is trained on English, so questions in Malay may not find the right Q&A.
+- **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Penang?" are not linked to the previous question.
+- **Needs internet and a Gemini API key.** The free Gemini tier has rate limits, so many questions in a short time may return a "please try again" message.
+
+## 7. Evaluation
+
+To be added after the evaluation is complete (issue #16), using the five checks from the Week 5 slides: retrieval, correctness, faithfulness, refusal and usefulness.
+
+## 8. Folder structure
 
 | Folder | What goes inside | Owner |
 |--------|------------------|-------|
@@ -106,7 +120,7 @@ The Week 5 RAG pipeline splits long documents into chunks before embedding. Our 
 | `tests/` | Test questions with expected answers, plus a script that checks them | Domain Specialist + Leader |
 | `docs/` | Architecture diagram, slides, meeting notes | Everyone |
 
-## 7. How to run
+## 9. How to run
 
 We use **[uv](https://docs.astral.sh/uv/)** to manage Python and libraries. You don't need to install Python yourself; uv does it.
 
@@ -146,7 +160,7 @@ Commit `pyproject.toml`, `uv.lock` **and** `requirements.txt` together.
 
 > `requirements.txt` is **generated** by uv for anyone not using uv (`pip install -r requirements.txt`). Don't edit it by hand.
 
-## 8. How to work on this repo (please read)
+## 10. How to work on this repo (please read)
 
 The lecturer checks our GitHub history, so **everyone must commit from their own account**. Tasks are tracked as Issues on the [project board](https://github.com/users/YazidYaakub/projects/3).
 
@@ -199,7 +213,7 @@ That's fine, but:
 - **Read and understand** what it wrote. You will have to explain your part in the presentation.
 - Test it before you open a PR
 
-## 9. Important dates
+## 11. Important dates
 
 | When | What |
 |------|------|
