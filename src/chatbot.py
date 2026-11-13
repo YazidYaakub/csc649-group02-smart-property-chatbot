@@ -6,11 +6,11 @@ Preserve the interface:
 import json
 import os
 from pathlib import Path
-
+import httpx
 import pandas as pd
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from sentence_transformers import util
 
 from src.embedding_index import get_embedder, get_faq_index
@@ -150,10 +150,19 @@ def answer(question: str) -> tuple[str, list[str]]:
             [],
         )
 
-    rows = retrieve(question)
-    prompt = build_prompt(question, rows)
+    # prepare property information before calling AI service
+    try:
+        rows = retrieve(question)
+        prompt = build_prompt(question, rows)
+    except Exception:
+        # handle FAQ file, embedding and retrieval failures
+        return (
+            "The chatbot could not prepare its property information. "
+            "Please contact the development team.",
+            [],
+        )
 
-    # request answer and source IDs
+    # request answer and source ID
     response_schema = {
         "type": "object",
         "properties": {
@@ -166,7 +175,7 @@ def answer(question: str) -> tuple[str, list[str]]:
         "required": ["reply", "source_ids"],
     }
 
-    # scope rules and answer style as in SYSTEM_PROMPT
+    # scope rules and source selection instructions
     instructions = (
         SYSTEM_PROMPT
         + "\n\nReturn the answer in the JSON 'reply' field. "
@@ -177,23 +186,70 @@ def answer(question: str) -> tuple[str, list[str]]:
         "in 'reply' and use an empty 'source_ids' list."
     )
 
-    # waiting timeout is set to 120 seconds to accommodate longer responses
-    with genai.Client(
-        api_key=key,
-        http_options=types.HttpOptions(
-            timeout=120000,
-            retry_options=types.HttpRetryOptions(attempts=1),
-        ),
-    ) as client:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=instructions,
-                response_mime_type="application/json",
-                response_json_schema=response_schema,
+    # limit waiting time and handle API failures
+    try:
+        with genai.Client(
+            api_key=key,
+            http_options=types.HttpOptions(
+                timeout=120000,
+                retry_options=types.HttpRetryOptions(attempts=1),
             ),
+        ) as client:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=instructions,
+                    response_mime_type="application/json",
+                    response_json_schema=response_schema,
+                ),
+            )
+    except errors.APIError as error:
+        # notify user when service access or configuration fails
+        if error.code in (400, 401, 403):
+            return (
+                "The AI service could not accept this request. "
+                "Please contact the development team.",
+                [],
+            )
+
+        # mapAPI error list with suitable messages
+        messages = {
+            404: "The configured AI model is unavailable. Please contact the development team.",
+            429: "The AI service's usage limit has been reached. Please try again later.",
+            503: "The AI service is temporarily unavailable. Please try again later.",
+            504: "The AI service took too long to respond. Please try again.",
+        }
+
+        # return safe message without raw error details
+        return (
+            messages.get(
+                error.code,
+                "The AI service could not complete your request. Please try again later.",
+            ),
+            [],
         )
 
-    # validate source IDs and return answer with supporting FAQ sources
-    return parse_response(response.text or "", rows)
+    except httpx.TimeoutException:
+        # notify user when request exceeds waiting time
+        return (
+            "The AI service took too long to respond. Please try again.",
+            [],
+        )
+    except httpx.TransportError:
+        # handle connection and network communication failures
+        return (
+            "The chatbot could not communicate with the AI service. "
+            "Please try again later.",
+            [],
+        )
+
+    # validate answer content and supporting source IDs
+    try:
+        return parse_response(response.text or "", rows)
+    except (ValueError, TypeError):
+        # handle empty or invalid AI responses
+        return (
+            "The AI service returned an unusable response. Please try again.",
+            [],
+        )
