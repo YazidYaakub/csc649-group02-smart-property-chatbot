@@ -91,7 +91,7 @@ def parse_response(
     text: str,
     rows: pd.DataFrame,
 ) -> tuple[str, list[str]]:
-    # decode Gemini's JSON response and validate its structure
+    # decode LLM API JSON response and validate its structure
     data = json.loads(text)
     if not isinstance(data, dict):
         raise ValueError("Gemini returned an invalid response structure.")
@@ -129,13 +129,26 @@ def parse_response(
     return reply, sources
 
 def answer(question: str) -> tuple[str, list[str]]:
+    # return a prompt if question is empty or invalid
+    if not isinstance(question, str) or not question.strip():
+        return (
+            "Please type a property question, for example: "
+            "'What is the cheapest terrace house in Penang?'",
+            [],
+        )
+
     # load project configuration and API key from .env file
     env_path = Path(__file__).resolve().parent.parent / ".env"
     load_dotenv(env_path)
     key = os.getenv("GEMINI_API_KEY")
 
+    # missing API key notification
     if not key:
-        raise ValueError("GEMINI_API_KEY is missing.")
+        return (
+            "The chatbot's AI API KEY is not configured yet. "
+            "Please contact development team.",
+            [],
+        )
 
     rows = retrieve(question)
     prompt = build_prompt(question, rows)
