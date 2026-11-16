@@ -8,4 +8,4 @@ The source CSV files in this folder come from three public Kaggle datasets:
 
 Domain Specialist then prepared the 39 Q&A pairs in faq.csv from these sources.
 
-Full source links and dataset descriptions are available in (will be update later).
+Full source links and dataset descriptions are available in the [README’s Dataset section](../README.md#4-dataset).
