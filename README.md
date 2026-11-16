@@ -4,11 +4,11 @@ A domain-specific chatbot for answering questions about Malaysian property infor
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **Status: In development.**
+> **Checkpoint: 16 November 2026.** UI integration, independent setup verification and final presentation/demo deliverables remain in progress.
 
 ## 1. Purpose
 
-Property datasets contain information which is difficult to explore and understand. This project aims to provide a conversational interface to a curated set of property questions and answers.
+Help users explore a curated property dataset through natural-language questions regarding prices, locations, property types, amenities and rental summaries based from the dataset rather than verified current market conditions.
 
 ## 2. Scope
 ### Coverage
@@ -20,6 +20,9 @@ For the first release, the chatbot will:
 - Display the Q&A records used as sources.
 - Decline questions that the available knowledge cannot answer.
 
+Agreed unsupported-question response is:
+> I am unable to provide the answer at this time, it is beyond my knowledge.
+
 ### Boundaries
 
 This is a **property FAQ assistant**. The chatbot **does not provide**:
@@ -28,14 +31,6 @@ This is a **property FAQ assistant**. The chatbot **does not provide**:
 - Price predictions or guaranteed investment returns.
 - Personalised legal, financial, or mortgage advice.
 - Answers unsupported by the approved dataset.
-
-> [!NOTE]
-> All prices, counts and property details are based on a dataset snapshot and do not reflect verified current market conditions.
-
-When a question is outside the dataset, the chatbot replies with exactly:
-
-> *"I am unable to provide the answer at this time, it is beyond my knowledge."*
-
 ## 3. Team and responsibilities
 
 | Member | GitHub account                                | Role               | Main responsibilities                                                  |
@@ -57,44 +52,75 @@ The Q&A pairs were written by the Domain Specialist from three public Kaggle dat
 | `mudah-apartment-kl-selangor.csv` | Apartment and condominium rental listings in Kuala Lumpur and Selangor | 19,991 | [Rent Pricing Kuala Lumpur, Malaysia](https://www.kaggle.com/datasets/ariewijaya/rent-pricing-kuala-lumpur-malaysi) |
 | `malaysia_house_price_data_2025.csv` | Median price, price per sq ft and number of transactions per township (2025) | 2,000 | [House Prices in Malaysia 2025](https://www.kaggle.com/datasets/lyhatt/house-prices-in-malaysia-2025) |
 
-Numbers in the answers (prices, counts, distances) were calculated from these files and spot-checked against them.
+### Runtime preparation
 
-`tests/questions.csv` contains 20 test questions with expected answers: 13 in-scope questions phrased differently from the FAQ, and 7 out-of-scope questions the chatbot should refuse.
+1. Validate required columns, missing/blank values, duplicate Q&A pairs and a minimum of 30 valid pairs.
+2. Trim question/answer whitespace and retain row alignment when building the index.
+3. Treat each FAQ pair as one context unit; embed its question.
+4. Send only the retrieved FAQ questions/answers and the user's question to Gemini. Raw source tables are not sent by this backend.
+
+Repository-wide raw-data privacy/sanitisation sign-off remains to be confirmed with the data owners before public release. FAQ-only context selection does not replace that check.
+
 
 ## 5. How it works (architecture)
 
 ```mermaid
-flowchart LR
-    subgraph IDX["Indexing (once, at start-up)"]
-        A["data/faq.csv<br/>39 Q&A pairs"] --> B["Load and validate<br/>load_faq()"]
-        B --> C["Embed each Question<br/>all-MiniLM-L6-v2"]
-        C --> D[("FAQ embeddings<br/>in memory")]
+flowchart TD
+    U["User question"] --> G{"Input and key valid?"}
+    G -->|No| M["Guidance or setup message; no sources"]
+    G -->|Yes| R["Retrieve top-3 FAQ matches"]
+    subgraph IDX["First retrieval in each process"]
+        F["data/faq.csv"] --> V["Validate FAQ"]
+        V --> E["Encode FAQ questions with MiniLM"]
+        E --> C["Cache FAQ rows and embeddings in memory"]
     end
-    subgraph ANS["Answering (every question)"]
-        Q["User question<br/>(Gradio chat page)"] --> E["Embed question"]
-        E --> F["Retrieve top-3<br/>most similar Q&As"]
-        D --> F
-        F --> G["Prompt = system prompt<br/>+ retrieved Q&As + question"]
-        G --> H["Gemini"]
-        H --> R["Answer + sources<br/>or refusal message"]
-    end
+    C --> R
+    R --> P["Build labelled FAQ context and system instructions"]
+    P --> A["Gemini returns reply and source_ids as JSON"]
+    A --> S["Validate response and map selected IDs to FAQ questions"]
+    S --> O["Reply and supporting sources, or exact refusal"]
+    R -->|Preparation failure| X["Friendly error; no sources"]
+    A -->|Service or response failure| X
+    S -->|Invalid answer or sources| X
+    O --> UI["Gradio display"]
+    M --> UI
+    X --> UI
 ```
 
-| Step | What happens | Where |
-|------|--------------|-------|
-| 1. Load | Read `data/faq.csv` and check columns, encoding, empty cells and the 30-row minimum | `src/data_loader.py` |
-| 2. Embed | Turn every FAQ question into a list of numbers (an embedding) with the `all-MiniLM-L6-v2` sentence-transformers model. Done once when the app starts. | `src/chatbot.py` |
-| 3. Retrieve | Embed the user's question and find the 3 FAQ questions with the closest meaning (cosine similarity) | `src/chatbot.py` |
-| 4. Prompt | Combine the system prompt, the 3 retrieved Q&A pairs and the user's question | `src/chatbot.py` |
-| 5. Generate | Gemini writes a short answer using **only** the retrieved Q&As, or returns the refusal message | `src/chatbot.py` |
-| 6. Display | The chat page shows the answer and the FAQ questions used as sources | `app/app.py` |
 
-The app only talks to the chatbot through one function, `answer(question) -> (reply, sources)`.
+| Component | Implementation |
+|---|---|
+| FAQ loading and validation | `src/data_loader.py` |
+| Cached embedder and FAQ index | `src/embedding_index.py` |
+| Retrieval, prompts, generation, sources and error handling | `src/chatbot.py` |
+| Gradio chat interface | `app/app.py` |
 
-> ⚠️ **Do not change** the name, inputs or outputs of `answer(question) -> (reply, sources)` in `src/chatbot.py`. Everyone's code depends on it.
+Embedding/index creation is **lazy: first retrieval, not application startup**. Model and FAQ-index caches are process-local. Restart the app after changing the FAQ or embedding model; no automatic dataset refresh or persisted vector index is implemented.
 
-### Why there's no "chunking" step
-The Week 5 RAG pipeline splits long documents into chunks before embedding. Our dataset is a Q&A CSV, so **each Q&A pair is already one chunk** ("Project RAG with a Q&A CSV" slide). Turning the raw property datasets into short Q&A pairs during data preparation replaces the chunking step.
+The integration contract remains:
+
+```python
+answer(question: str) -> tuple[str, list[str]]
+```
+
+Source strings are supporting **FAQ questions**, not external source URLs. Numeric `[FAQ N]` labels are used internally. Validation rejects invalid source IDs and removes duplicates; it does not independently prove every factual claim is supported.
+
+### Model and API settings
+
+| Setting | Current value |
+|---|---|
+| Generation model | `gemini-3.6-flash`, configured in `src/chatbot.py` |
+| Integration | `google-genai`, `client.models.generate_content()` |
+| API credential | `GEMINI_API_KEY` from the project-root `.env` or the process environment |
+| Request timeout | 120,000 milliseconds / 120 seconds |
+| Attempts | 1 total attempt; no automatic retries |
+| Output | JSON with `reply` and integer `source_ids` |
+| Temperature, thinking and output-token limits | Not explicitly set; provider defaults apply |
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` on CPU |
+| Similarity | Cosine similarity over normalised embeddings |
+| Retrieval size | Top 3, capped at the FAQ count |
+
+Gemini 3.6 Flash was selected after a real connection test succeeded for this project. This is an observed working choice, not a comparative model benchmark. The implementation currently uses one Gemini model; configurable model selection, automatic fallback and other providers are not implemented.
 
 ## 6. Limitations
 
@@ -108,16 +134,42 @@ The Week 5 RAG pipeline splits long documents into chunks before embedding. Our 
 
 ## 7. Evaluation
 
-The 16 November 2026 baseline covered 20 questions: **19 passed and 1 failed**
-after factual, source and refusal review. A prompt clarification was followed
-by successful targeted retests of cases 13 and 16, with two intervening
-usage-limit errors retained as evidence. This is **not a fresh 20/20 run** of
-the revised prompt.
+### Live baseline and targeted follow-ups
 
-See the [evaluation report](docs/evaluation.md) for configuration, findings,
-limitations and test commands. The [consolidated results](tests/evaluation_results.csv)
-preserve all 24 historical attempts and separate automatic checks from manual
-verdicts. Future runs append under unique run IDs.
+[tests/questions.csv](tests/questions.csv) contains **20 cases: 13 supported and 7 unsupported**.
+
+- Baseline: **19 passed; 1 failed**, after manual factual/source and refusal-policy review.
+- Case 16 failed because it returned a dataset-limitation explanation for a current bank-rate request instead of the agreed exact refusal.
+- The prompt was clarified; case 16 subsequently passed. Case 13's supported maintenance-fee limitation answer passed a separate later retest.
+- Two intervening usage-limit errors are retained in the evidence.
+
+The [consolidated CSV](tests/evaluation_results.csv) preserves **24 attempts across 20 questions and five historical runs**, including failures, errors and manual-review notes. This combined history is **not a fresh 20/20 run of the revised prompt**.
+
+### Offline regression suite
+
+**27 test methods passed on 16 November 2026:** 13 backend methods and 14 recording-runner methods, with additional subcases. Verification monitored and blocked socket connections; no network connections were attempted.
+
+After installing dependencies, run the complete offline suite without API calls or embedding downloads:
+
+```bash
+uv run python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+Validate the question CSV without calling the backend:
+
+```bash
+uv run python tests/run_tests.py
+```
+
+An explicit live batch consumes API usage:
+
+```bash
+uv run python tests/run_tests.py --run --start 1 --limit 2
+```
+
+Real runs append to `tests/evaluation_results.csv` with a unique run ID, phase, UTC date, model and backend fingerprint. `--phase retest` labels a retest; `--output` selects another compatible log. Use one writer at a time. Existing logs are validated before backend access, manual reviews are preserved and completed attempts are flushed progressively. Automatic resume is not implemented.
+
+The [evaluation report](docs/evaluation.md) contains the full method, commands, configuration, examples and limits. UI integration and independent setup verification remain separate from these tests.
 
 ## 8. Folder structure
 
@@ -224,9 +276,10 @@ That's fine, but:
 
 ## 11. Important dates
 
-| When | What |
-|------|------|
-| Week 5 | Pick and register our domain |
-| **By 8 Nov** | Add lecturer (**tengkuzatul**) to the repo |
-| 23–29 Nov | Submission |
-| 30 Nov – 6 Dec | Presentation |
+| When, 2026            | Requirement or checkpoint                                                 |
+| --------------------- | ------------------------------------------------------------------------- |
+| Week 5: 26 Oct–1 Nov  | Group/domain/repository setup                                             |
+| By 8 Nov              | Lecturer `tengkuzatul` collaborator access; leader to retain confirmation |
+| Week 8: 16–22 Nov     | Current integration, testing and documentation work                       |
+| Week 9: 23–29 Nov     | Submission window; follow the exact announced uFuture cutoff              |
+| Week 10: 30 Nov–6 Dec | Presentation window                                                       |
