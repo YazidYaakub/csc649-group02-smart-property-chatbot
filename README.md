@@ -108,7 +108,16 @@ The Week 5 RAG pipeline splits long documents into chunks before embedding. Our 
 
 ## 7. Evaluation
 
-To be added after the evaluation is complete (issue #16), using the five checks from the Week 5 slides: retrieval, correctness, faithfulness, refusal and usefulness.
+The 16 November 2026 baseline covered 20 questions: **19 passed and 1 failed**
+after factual, source and refusal review. A prompt clarification was followed
+by successful targeted retests of cases 13 and 16, with two intervening
+usage-limit errors retained as evidence. This is **not a fresh 20/20 run** of
+the revised prompt.
+
+See the [evaluation report](docs/evaluation.md) for configuration, findings,
+limitations and test commands. The [consolidated results](tests/evaluation_results.csv)
+preserve all 24 historical attempts and separate automatic checks from manual
+verdicts. Future runs append under unique run IDs.
 
 ## 8. Folder structure
 

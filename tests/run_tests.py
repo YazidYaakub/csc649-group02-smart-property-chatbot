@@ -1,16 +1,27 @@
-"""Read and validate chatbot's evaluation questions.csv test dataset."""
+"""Validate evaluation questions and append identified chatbot test attempts."""
 
-import csv
-from pathlib import Path
-import json
-import time
-from collections.abc import Callable
 import argparse
+import csv
+import hashlib
+import json
 import sys
+import time
+import uuid
+from collections.abc import Callable
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 # locate test data independently of cd
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 QUESTIONS_PATH = PROJECT_ROOT / "tests" / "questions.csv"
+RESULTS_PATH = PROJECT_ROOT / "tests" / "evaluation_results.csv"
+PHASES = ("baseline", "retest", "evaluation")
+METADATA_FIELDS = ["run_id", "phase", "run_date", "model", "backend_sha256"]
+CASE_FIELDS = ["case_id", "question", "expected_answer", "in_scope"]
+ORIGINAL_FIELDS = CASE_FIELDS + [
+    "reply", "sources", "auto_status", "reason", "manual_result", "manual_notes",
+]
+RESULT_FIELDS = METADATA_FIELDS + ORIGINAL_FIELDS
 
 
 def load_cases() -> list[dict[str, str]]:
@@ -58,6 +69,7 @@ def load_cases() -> list[dict[str, str]]:
 
     return cases
 
+
 def classify_result(
     in_scope: str,
     reply: str,
@@ -93,32 +105,142 @@ def classify_result(
     # supported answers require comparison with the expected facts
     return "REVIEW", "Check expected facts and supporting FAQ sources."
 
+
+def make_run_metadata(
+    model: str = "unspecified", phase: str = "evaluation",
+) -> dict[str, str]:
+    # identify the invocation without importing the AI backend
+    now = datetime.now(timezone.utc)
+    return {
+        "run_id": f"run_{now:%Y%m%dT%H%M%S%fZ}_{uuid.uuid4().hex[:8]}",
+        "phase": phase,
+        "run_date": now.date().isoformat(),
+        "model": model,
+        "backend_sha256": hashlib.sha256(
+            (PROJECT_ROOT / "src" / "chatbot.py").read_bytes()
+        ).hexdigest(),
+    }
+
+
+def validate_metadata(metadata: dict[str, str]) -> None:
+    if set(metadata) != set(METADATA_FIELDS) or any(
+        not isinstance(value, str) or not value.strip()
+        for value in metadata.values()
+    ):
+        raise ValueError("Missing or invalid run metadata.")
+    if metadata["phase"] not in PHASES:
+        raise ValueError("Invalid evaluation phase.")
+    if date.fromisoformat(metadata["run_date"]).isoformat() != metadata["run_date"]:
+        raise ValueError("Run dates must use YYYY-MM-DD.")
+    fingerprint = metadata["backend_sha256"]
+    if len(fingerprint) != 64 or any(
+        character not in "0123456789abcdef" for character in fingerprint
+    ):
+        raise ValueError("Invalid backend SHA-256 fingerprint.")
+
+
+def read_results(output_path: Path) -> list[dict[str, str]]:
+    # reject incompatible or incomplete logs before any new backend call
+    if not output_path.exists() or output_path.stat().st_size == 0:
+        return []
+
+    rows = []
+    seen = set()
+    runs = {}
+    try:
+        with output_path.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle, strict=True)
+            if reader.fieldnames != RESULT_FIELDS:
+                raise ValueError("Results CSV header does not match the evaluation schema.")
+
+            for number, row in enumerate(reader, start=2):
+                if None in row or any(value is None for value in row.values()):
+                    raise ValueError(f"Incomplete results record near line {number}.")
+                metadata = {field: row[field] for field in METADATA_FIELDS}
+                validate_metadata(metadata)
+                if row["run_id"] in runs and runs[row["run_id"]] != metadata:
+                    raise ValueError("Conflicting metadata within one run.")
+                runs[row["run_id"]] = metadata
+                if not row["case_id"].isdigit() or int(row["case_id"]) < 1:
+                    raise ValueError("Invalid result case ID.")
+                key = (row["run_id"], int(row["case_id"]))
+                if key in seen:
+                    raise ValueError("Duplicate run ID and case ID in results.")
+                seen.add(key)
+                if row["in_scope"] not in {"yes", "no"}:
+                    raise ValueError("Invalid result scope value.")
+                if not all(row[field].strip() for field in (
+                    "question", "expected_answer", "reason",
+                )):
+                    raise ValueError("Missing result question, expected answer or reason.")
+                if row["auto_status"] not in {"PASS", "FAIL", "REVIEW", "ERROR"}:
+                    raise ValueError("Invalid automatic result status.")
+                if row["manual_result"] not in {"", "PASS", "FAIL", "ERROR"}:
+                    raise ValueError("Invalid manual result status.")
+                if row["auto_status"] != "ERROR" and not row["reply"].strip():
+                    raise ValueError("Missing reply for a completed result.")
+                sources = json.loads(row["sources"])
+                if not isinstance(sources, list) or any(
+                    not isinstance(source, str) for source in sources
+                ):
+                    raise ValueError("Result sources must be a JSON list of strings.")
+                rows.append(row)
+    except (csv.Error, UnicodeError) as error:
+        raise ValueError("Results CSV contains malformed CSV or invalid UTF-8.") from error
+    return rows
+
+
 def run_cases(
     cases: list[dict[str, str]],
     output_path: Path,
     answer_fn: Callable[[str], tuple[str, list[str]]],
     refusal: str,
     pause_seconds: float = 15.0,
+    *,
+    run_metadata: dict[str, str] | None = None,
 ) -> int:
-    # record automatic checks separately from later manual review
-    fields = [
-        "case_id",
-        "question",
-        "expected_answer",
-        "in_scope",
-        "reply",
-        "sources",
-        "auto_status",
-        "reason",
-        "manual_result",
-        "manual_notes",
-    ]
-    recorded = 0
+    output_path = Path(output_path)
+    if not output_path.parent.is_dir():
+        raise ValueError("The output folder does not exist.")
+    existing = read_results(output_path)
+    metadata = dict(run_metadata) if run_metadata is not None else make_run_metadata()
+    validate_metadata(metadata)
+    if any(row["run_id"] == metadata["run_id"] for row in existing):
+        raise ValueError("This run ID already exists; use a new invocation.")
 
-    # create a new file without overwriting previous evidence
-    with output_path.open("x", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
-        writer.writeheader()
+    # check the whole batch before recording or calling the backend
+    case_ids = set()
+    for case in cases:
+        if set(case) != set(CASE_FIELDS) or any(
+            not isinstance(value, str) or not value.strip()
+            for value in case.values()
+        ):
+            raise ValueError("Invalid evaluation case fields.")
+        if not case["case_id"].isdigit() or int(case["case_id"]) < 1:
+            raise ValueError("Invalid evaluation case ID.")
+        case_id = int(case["case_id"])
+        if case_id in case_ids or case["in_scope"] not in {"yes", "no"}:
+            raise ValueError("Duplicate case ID or invalid scope in evaluation batch.")
+        case_ids.add(case_id)
+
+    recorded = 0
+    if not cases:
+        return recorded
+
+    # allow one writer; preserve previous evidence and completed attempts
+    needs_header = not output_path.exists() or output_path.stat().st_size == 0
+    needs_newline = False
+    if not needs_header:
+        with output_path.open("rb") as handle:
+            handle.seek(-1, 2)
+            needs_newline = handle.read(1) != b"\n"
+
+    with output_path.open("a", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=RESULT_FIELDS, lineterminator="\n")
+        if needs_header:
+            writer.writeheader()
+        elif needs_newline:
+            handle.write("\n")
         handle.flush()
 
         for position, case in enumerate(cases):
@@ -147,6 +269,7 @@ def run_cases(
             )
 
             writer.writerow({
+                **metadata,
                 **case,
                 "reply": saved_reply,
                 "sources": json.dumps(saved_sources, ensure_ascii=False),
@@ -162,6 +285,7 @@ def run_cases(
             print(f"Case {case['case_id']}: {status}")
 
     return recorded
+
 
 def main() -> None:
     # validate inputs by default
@@ -188,7 +312,14 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        help="Results CSV path; relative paths start at the project folder.",
+        default=RESULTS_PATH,
+        help="Append to this results CSV; defaults to tests/evaluation_results.csv.",
+    )
+    parser.add_argument(
+        "--phase",
+        choices=PHASES,
+        default="evaluation",
+        help="Label the new run; defaults to evaluation.",
     )
     args = parser.parse_args()
 
@@ -211,30 +342,32 @@ def main() -> None:
 
     selected = cases[args.start - 1:args.start - 1 + args.limit]
 
-    # name each batch by actual case no.
-    output = args.output or Path(
-        f"tests/results_{selected[0]['case_id']}_"
-        f"{selected[-1]['case_id']}.csv"
-    )
+    output = args.output
     if not output.is_absolute():
         output = PROJECT_ROOT / output
 
-    if output.exists():
-        parser.error("Results file already exists; choose another --output.")
     if not output.parent.is_dir():
         parser.error("The output folder does not exist.")
+    try:
+        read_results(output)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
 
     # allow direct execution to import the project's backend
     sys.path.insert(0, str(PROJECT_ROOT))
     from src.chatbot import GEMINI_MODEL, REFUSAL, answer
 
+    metadata = make_run_metadata(GEMINI_MODEL, args.phase)
     print(f"Model: {GEMINI_MODEL}")
+    print(f"Run ID: {metadata['run_id']}")
     print(
         f"Running cases {selected[0]['case_id']} "
         f"to {selected[-1]['case_id']}."
     )
 
-    recorded = run_cases(selected, output, answer, REFUSAL)
+    recorded = run_cases(
+        selected, output, answer, REFUSAL, run_metadata=metadata,
+    )
 
     print(f"Recorded: {recorded}")
     print(f"Results saved: {output}")
