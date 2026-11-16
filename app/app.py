@@ -26,7 +26,7 @@ def respond(message, history):
 
 gr.ChatInterface(
     fn=respond,
-    title="Domain Chatbot",  # TODO (Frontend): change once we pick our domain
+    title="Smart Property Chatbot",  # TODO (Frontend): change once we pick our domain
     description="Ask me a question.",  # TODO (Frontend): explain what the bot can help with
     # TODO (Frontend): add example questions with examples=[...]
 ).launch()
