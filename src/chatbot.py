@@ -32,6 +32,15 @@ If the context cannot answer the question, or the question is outside
 the approved scope, respond with exactly:
 "{REFUSAL}"
 
+For questions requesting current or live information, the context must
+explicitly support its current status. A historical snapshot or a statement
+that the dataset excludes that information does not answer such a request.
+If current information is unavailable, use the exact refusal above.
+
+For other questions covered by an FAQ about dataset limitations, you may
+explain those limitations using that FAQ as the supporting source.
+The current or live information rule takes priority.
+
 Do not invent facts, numbers, sources or links.
 Preserve the amounts, units and locations stated in the context.
 Describe property information as dataset snapshots, not verified live
