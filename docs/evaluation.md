@@ -151,6 +151,46 @@ The consolidation was checked against temporary copies of all five original
 exports: all ten original fields matched for every attempt before the old
 files were retired. The original baseline commit remains in Git history.
 
+## Offline backend regression checks — Issue #30
+
+The [backend tests](../tests/test_chatbot.py) preserve 13 test methods with
+additional subcases. Together with the 14 existing recording tests, the
+offline suite contains **27 test methods**.
+
+| Group | Methods | Checks |
+|---|---:|---|
+| Source parser | 4 | Selected-source mapping, deduplication, exact refusals, invalid IDs and malformed/incomplete responses |
+| Input/configuration guards | 3 | Invalid input, missing key and preparation failures stop before API access |
+| Answer service boundary | 5 | Eight API statuses, five transport failures, unusable responses, valid answers and simulated unsupported/partial-coverage refusals |
+| FAQ loader | 1 | Valid 30-pair boundary, BOM/whitespace handling, required columns, missing/blank cells, duplicates, 29-pair rejection and file/encoding errors |
+| Evaluation recording | 14 | Existing append, classification, validation, interruption and historical-evidence checks |
+
+Run only the backend tests:
+
+```bash
+uv run python -m unittest discover -s tests -p 'test_chatbot.py' -v
+```
+
+Run the complete offline suite:
+
+```bash
+uv run python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+Backend answer tests replace configuration loading, credentials, retrieval and
+the API client with fakes. Loader tests use temporary files instead of the
+approved FAQ. Recording tests write simulated results only to temporary logs.
+No live API calls or embedding downloads are needed, and the 24-attempt live
+evaluation history is unchanged.
+
+All 27 methods passed on 16 November 2026. During verification, socket
+connections were blocked and monitored; no network connections were attempted.
+
+The unsupported/partial-coverage tests supply a fake refusal. They verify that
+the backend forwards the question/context and preserves the exact refusal
+without sources. They do **not** demonstrate that the live model can identify
+every unsupported question, establish general grounding or replace UI testing.
+
 ## Limitations
 
 - These 20 known cases do not establish general accuracy on unseen questions.
