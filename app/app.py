@@ -20,11 +20,10 @@ EMPTY_INPUT_HINT = "Please type a property question or choose one of the example
 
 FAQ_EXAMPLES = [
     "Can I find properties in Klang Valley?",
-    "Can you help me find properties within a specific price range?",
+    "Are there any condominiums that come fully furnished in Selangor?",
     "What is the asking price of a terrace house in Taman Sutera, Johor Bahru, Johor?",
+    "What is the cheapest price for a terrace house in Penang?",
     "Is the double-storey house in Taman Desa Jaya furnished?",
-    "What is the asking price of a condominium in Mont Kiara, Kuala Lumpur?",
-
 ]
 
 
