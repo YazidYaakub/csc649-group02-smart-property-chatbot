@@ -23,6 +23,8 @@ FAQ_EXAMPLES = [
     "Can you help me find properties within a specific price range?",
     "What is the asking price of a terrace house in Taman Sutera, Johor Bahru, Johor?",
     "Is the double-storey house in Taman Desa Jaya furnished?",
+    "What is the asking price of a condominium in Mont Kiara, Kuala Lumpur?",
+
 ]
 
 
