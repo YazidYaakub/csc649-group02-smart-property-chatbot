@@ -19,11 +19,15 @@ from src.chatbot import answer
 EMPTY_INPUT_HINT = "Please type a property question or choose one of the examples."
 
 FAQ_EXAMPLES = [
-    "Can I find properties in Klang Valley?",
-    "Are there any condominiums that come fully furnished in Selangor?",
-    "What is the asking price of a terrace house in Taman Sutera, Johor Bahru, Johor?",
-    "What is the cheapest price for a terrace house in Penang?",
-    "Is the double-storey house in Taman Desa Jaya furnished?",
+    "What types of properties are listed in Greater Klang Valley?",
+    "What is the property price range in Puchong?",
+    "Are there condos for sale or rent in Seri Kembangan?",
+    "What is the median monthly rent for condos in Cyberjaya?",
+    "How many fully furnished properties are listed in Greater Klang Valley?",
+    "How many leasehold properties are listed in Greater Klang Valley?",
+    "How many schools and cafes are within 3 km of Bandar Kinrara?",
+    "How far is the nearest train station from Mont Kiara by car?",
+    "How far is the nearest hospital from Presint 11, Putrajaya, by car?",
 ]
 
 
@@ -44,9 +48,9 @@ def respond(message, history):
 if __name__ == "__main__":
     gr.ChatInterface(
         fn=respond,
-        title="Smart Property Chatbot",
+        title="KV Property Chatbot",
         description=(
-            "Ask about Malaysian property prices, locations, and nearby amenities. "
+            "Ask about Klang Valley property prices, locations, and nearby amenities. "
             "Live prices and loan, legal, or financial advice are outside the chatbot's scope."
         ),
         textbox=gr.Textbox(placeholder=EMPTY_INPUT_HINT),
