@@ -1,6 +1,19 @@
-# Chatbot eval — 16 November 2026
+# Chatbot evaluation
 
-## Configuration
+**Report status: finalized for the current documentation checkpoint — 26 November 2026 (MYT).** Further bulk API testing and quota investigation are deferred by Qaiyum's decision. The report records the observed outcomes and limitations; finalizing it does not mean every case passed. No further API calls are required to close this report.
+
+## Final checkpoint summary
+
+- Current knowledge: **54 FAQ pairs**; current evaluation set: **33 cases (18 supported, 15 unsupported)**.
+- **27 offline test methods passed.** All nine current UI examples retrieved the expected FAQ first in a separate offline check; mocked UI checks are identified below.
+- The full current live run was attempted across all 33 cases: **11 reviewed PASS, 0 FAIL, 22 ERROR**. Service errors comprise fourteen usage-limit messages, four timeouts and four temporary-unavailable messages. They provide no factual-answer verdict.
+- Additional retests continued to return usage-limit messages. These errors are retained as limitations; no pass results were invented or substituted.
+- The results CSV contains **65 attempts** at this checkpoint. It includes the original November 16 evidence and all subsequent attempts. Some error-only retest review fields remain blank; their automatic ERROR statuses and actual replies remain available.
+- Live current-version browser/demo verification is separate presentation work and is not claimed as completed by this evaluation report.
+
+The sections below preserve dated historical checkpoints. Counts such as 24, 26, 59 and 61 describe the log at those earlier points, not its current total. The initial configuration/method/baseline sections describe the **39-FAQ, 20-case November 16 version**; the later sections describe the revised 54-FAQ version. The old retest commands are retained for reference, not as required next actions.
+
+## Historical configuration — 16 November 2026
 
 - Model: `gemini-3.6-flash`, using `google-genai==2.34.0`.
 - Python: `3.12.13`.
@@ -295,7 +308,7 @@ All 22 errors returned empty sources and safe messages. Those cases have **no ac
 
 The results CSV now has **59 attempts**: 24 November 16 historical attempts, two initial execution-environment errors, and this complete 33-attempt run. All 26 earlier rows were preserved byte-for-byte. Original questions, replies, sources and automatic classifications from this run were preserved; only its review fields were filled.
 
-### Retest only unresolved cases
+### Optional retest procedure — deferred at final checkpoint
 
 Retest IDs: **3–6, 12–14, 18–19, 21–33** (**22 cases**). Keep the successful cases and all previous errors. Use a new `--phase retest` run after service access is available. Start with a small batch rather than immediately consuming another full-suite run:
 
@@ -313,3 +326,13 @@ Live UI/browser verification remains pending, especially the nine current clicka
 Qaiyum ran cases 3–4 under `run_20261125T174310779441Z_a28e6c0e` using `gemini-3.6-flash`. Both returned the usage-limit message mapped from HTTP **429**, with empty sources. The assistant marked both `manual_result=ERROR`; neither has a usable model-answer verdict. The earlier timeout/unavailable attempts remain preserved. This shows continued quota/rate-limit rejection, not which quota dimension was exceeded or when it resets.
 
 The log now contains **61 attempts**, with the preceding 59 preserved byte-for-byte. Current reviewed case coverage remains **11 passed / 22 unresolved**. Stop further live batches while usage-limit rejection persists; inspect the associated project's active rate limits/usage before the next retest. Historical failures/errors and all previous verdicts remain unchanged.
+
+
+### Additional recorded attempts at report closure
+
+| Run ID | Cases | Observed result |
+| --- | --- | --- |
+| `run_20261125T175658771179Z_de476941` | 3, 4 | Usage-limit errors with no sources; no model-answer verdict. |
+| `run_20261125T194451078908Z_e3d2680f` | 1, 2 | Usage-limit errors with no sources; no model-answer verdict. |
+
+These attempts do not change current reviewed coverage: **11 passed, 22 cases without a usable answer**. Additional retesting is deferred.
