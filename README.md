@@ -4,7 +4,7 @@ A domain-specific chatbot for answering questions about Malaysian property infor
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **Checkpoint: 16 November 2026.** UI integration, independent setup verification and final presentation/demo deliverables remain in progress.
+> **Checkpoint: 25 November 2026.** UI integration passed ( browser check , 2 supported + 1 refusal. Setup and launch were verified using the existing local environment.Final demo deliverables remain in progress.
 
 ## 1. Purpose
 
@@ -209,7 +209,7 @@ uv sync            # install / update libraries (the first run takes a few minut
 uv run app/app.py  # start the chatbot
 ```
 
-Open the link it prints (usually http://127.0.0.1:7860). The first start also downloads the embedding model, so it takes a minute.
+Open the link it prints (usually http://127.0.0.1:7860). The first question that reaches retrieval downloads the MiniLM embedding model if it is not already cached, so that reply can take longer. Later questions reuse the model and FAQ index in memory. Restart the app after changing `data/faq.csv` so it rebuilds the index from the updated data.
 
 ### Adding a new library
 
