@@ -231,7 +231,7 @@ class RecordingTests(unittest.TestCase):
 
     def test_cli_batch_and_phase_with_fake_backend(self):
         backend = types.ModuleType("src.chatbot")
-        backend.GEMINI_MODEL = "fake-model"
+        backend.MODEL = "fake-model"
         backend.REFUSAL = REFUSAL
         backend.answer = Mock(return_value=("Expected fact", ["FAQ"]))
         argv = [

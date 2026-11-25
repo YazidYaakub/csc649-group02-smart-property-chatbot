@@ -4,7 +4,8 @@ A domain-specific chatbot for answering questions about Klang Valley property us
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **Checkpoint: 26 November 2026 (MYT).** Current FAQ has 54 valid pairs, all 27 offline tests passed.Current live UI/demo evidence remains pending.
+> **OpenRouter trial · 26 November 2026 (MYT).** On `test-openrouter`, all 33 live cases returned a reply. After a prompt change, two targeted retests passed on inspection. All 27 offline tests passed.
+
 ## 1. Purpose
 
 Help users explore Greater Klang Valley property snapshots through natural-language questions about asking prices, locations, property types, nearby amenities and rental summaries.
@@ -65,12 +66,14 @@ The source note is in [data/datasource_note.md](data/datasource_note.md).
 1. Validate required columns, missing/blank values, duplicate Q&A pairs and a minimum of 30 valid pairs.
 2. Trim question/answer whitespace and retain row alignment when building the index.
 3. Treat each FAQ pair as one context unit; embed its question.
-4. Send only the retrieved FAQ questions/answers and the user's question to Gemini. Raw source tables are not sent by this backend.
+4. Send only the retrieved FAQ questions/answers and the user's question to the model through OpenRouter. The raw listings stay local.
 
 Repository-wide raw-data privacy/sanitisation sign-off remains to be confirmed with the data owners before public release. FAQ-only context selection does not replace that check.
 
 
 ## 5. How it works (architecture)
+
+The backend retrieves FAQ rows, asks OpenRouter for a reply, and checks each citation before Gradio displays it. [Component diagram and request flow](docs/architecture.md)
 
 ```mermaid
 flowchart TD
@@ -84,7 +87,7 @@ flowchart TD
     end
     C --> R
     R --> P["Build labelled FAQ context and system instructions"]
-    P --> A["Gemini returns reply and source_ids as JSON"]
+    P --> A["OpenRouter returns reply and source_ids as JSON"]
     A --> S["Validate response and map selected IDs to FAQ questions"]
     S --> O["Reply and supporting sources, or exact refusal"]
     R -->|Preparation failure| X["Friendly error; no sources"]
@@ -100,7 +103,8 @@ flowchart TD
 |---|---|
 | FAQ loading and validation | `src/data_loader.py` |
 | Cached embedder and FAQ index | `src/embedding_index.py` |
-| Retrieval, prompts, generation, sources and error handling | `src/chatbot.py` |
+| Retrieval, prompts, source checks and error handling | `src/chatbot.py` |
+| OpenRouter API request and response handling | `src/openrouter_api.py` |
 | Gradio chat interface | `app/app.py` |
 
 Embedding/index creation is **lazy: first retrieval, not application startup**. Model and FAQ-index caches are process-local. Restart the app after changing the FAQ or embedding model; no automatic dataset refresh or persisted vector index is implemented.
@@ -117,18 +121,16 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 
 | Setting | Current value |
 |---|---|
-| Generation model | `gemini-3.6-flash`, configured in `src/chatbot.py` |
-| Integration | `google-genai`, `client.models.generate_content()` |
-| API credential | `GEMINI_API_KEY` from the project-root `.env` or the process environment |
-| Request timeout | 120,000 milliseconds / 120 seconds |
-| Attempts | Up to 2 attempts with backoff for HTTP 500, 502, 503, 504 and SDK-transient transport errors. HTTP 429 stops immediately. |
-| Output | JSON with `reply` and integer `source_ids` |
+| Generation model | `liquid/lfm-3-1.7b:free` in `src/openrouter_api.py` |
+| Integration | HTTPX POST to OpenRouter’s `/api/v1/chat/completions` |
+| API credential | `OPENROUTER_API_KEY` from the project-root `.env` or the process environment |
+| Request timeout | 30 seconds per HTTPX network operation |
+| Attempts | One API call per question that reaches generation |
+| Output | Strict JSON schema with a text `reply` and a list of integer `source_ids` |
 | Temperature, thinking and output-token limits | Not explicitly set; provider defaults apply |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` on CPU |
 | Similarity | Cosine similarity over normalised embeddings |
 | Retrieval size | Top 3, capped at the FAQ count |
-
-Gemini 3.6 Flash was selected after a real connection test succeeded for this project. This is an observed working choice, not a comparative model benchmark. The implementation currently uses one Gemini model; configurable model selection, automatic fallback and other providers are not implemented.
 
 ## 6. Limitations
 
@@ -138,25 +140,17 @@ Gemini 3.6 Flash was selected after a real connection test succeeded for this pr
 - **Retrieval mistakes.** If the closest FAQ question is the wrong one, the answer will be wrong or the bot will refuse. Similar place names can be confused.
 - **English-focused retrieval.** The selected MiniLM model is intended for English text; Malay retrieval/answer quality has not been evaluated.
 - **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Cyberjaya?" are not linked to the previous question.
-- **Service dependency.** Internet access, a configured Gemini API key and available project/model quota are needed. The current evaluation encountered usage-limit, timeout and temporary-unavailable messages. Each attempt has a 120-second timeout. A transient service failure can trigger one retry.
+- **Service access.** Answers require an OpenRouter key, network access and available model quota. If the request fails, the UI displays an error without sources.
 
 ## 7. Evaluation
 
-### Current FAQ evaluation — 26 November 2026 (MYT)
+On 26 November 2026 (MYT), Qaiyum ran 33 cases against the 54-pair FAQ. All 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers for review and one received a refusal. There were zero service errors. A revised prompt later passed targeted checks for cases 13 and 16. The full run used the earlier prompt. [Results and review notes](docs/evaluation.md)
 
-[tests/questions.csv](tests/questions.csv) contains **33 cases: 18 supported and 15 unsupported**. It retains the original 20 questions with six removed-coverage cases reclassified as unsupported, adds all nine current UI examples, and includes geographic distinction, partial-coverage and conflicting-instruction checks.
-
-Qaiyum executed the complete run using `gemini-3.6-flash`; the saved replies and FAQ sources were subsequently reviewed with ChatGPT assistance, identified in each review note.
-
-| Reviewed outcome | Count | Interpretation |
-| --- | ---: | --- |
-| PASS | 11 | Three supported answers with matching FAQ sources and eight exact refusals without sources. |
-| FAIL | 0 | No incorrect answer was identified among the usable replies received. |
-| ERROR | 22 | No usable answer: 14 usage-limit messages, four timeouts and four temporary-unavailable messages. These cases have no accuracy verdict. |
+The earlier Gemini run recorded 11 reviewed passes and 22 service errors. Its results are kept in [the Gemini log](tests/evaluation_results.csv).
 
 ### Offline regression suite
 
-**All 27 test methods passed again on 26 November 2026:** 13 backend methods and 14 recording-runner methods, with additional subcases. These verify input/data validation, source parsing, mocked API/transport failures and recording behaviour. They do not measure live model accuracy. The actual current FAQ loader and a fresh **54 × 384** embedding index were also checked.
+All 27 offline tests passed with mocked OpenRouter HTTP calls. They cover the backend and evaluation runner.
 
 After installing dependencies, run the complete offline suite without API calls or embedding downloads:
 
@@ -170,55 +164,44 @@ Validate the question CSV without calling the backend:
 uv run python tests/run_tests.py
 ```
 
-Once service access is available, an explicit small retest batch consumes API usage:
+To run the full evaluation, use the OpenRouter log. This command makes up to 33 live requests.
 
 ```bash
-uv run python tests/run_tests.py --run --start 3 --limit 2 --phase retest
+uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation --output tests/evaluation_openrouter.csv
 ```
 
-Real runs append to `tests/evaluation_results.csv` with a unique run ID, phase, UTC date, model and backend fingerprint. `--phase retest` labels a retest; `--output` selects another compatible log. Use one writer at a time. Existing logs are validated before backend access, manual reviews are preserved and completed attempts are flushed progressively. Automatic resume is not implemented. Stop additional batches if usage-limit errors persist; retain failed/error attempts and append later retests under new run IDs.
-
-The [evaluation report](docs/evaluation.md) contains the full method, commands, configuration, examples and limits. UI integration and independent setup verification remain separate from these tests.
+The runner appends one row per attempt and waits 15 seconds between cases. It records the run ID, model and backend fingerprint. Review cited answers against the expected facts and FAQ text. [OpenRouter log](tests/evaluation_openrouter.csv)
 
 ## 8. Folder structure
 
 | Folder | What goes inside | Owner |
 |--------|------------------|-------|
 | `data/` | `faq.csv` (the chatbot's knowledge) and the raw source datasets | Domain Specialist |
-| `src/` | The chatbot "brain": loading the FAQ, finding similar questions, the system prompt, calling Gemini | Backend Developer |
+| `src/` | The chatbot "brain": loading the FAQ, finding similar questions, the system prompt, calling OpenRouter | Backend Developer |
 | `app/` | The user interface (chat window) | Frontend Developer |
 | `tests/` | Test questions with expected answers, plus a script that checks them | Domain Specialist + Leader |
 | `docs/` | Architecture diagram, slides, meeting notes | Everyone |
 
 ## 9. How to run
 
-We use **[uv](https://docs.astral.sh/uv/)** to manage Python and libraries. You don't need to install Python yourself; uv does it.
+Install [uv](https://docs.astral.sh/uv/) and create an [OpenRouter API key](https://openrouter.ai/settings/keys).
 
-### First time only
+1. Clone the project and select the trial branch.
 
-```bash
-# 1. Install uv
-curl -LsSf https://astral.sh/uv/install.sh | sh                        # Mac / Linux
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # Windows
-#    then close and reopen your terminal
+   ```bash
+   git clone --branch test-openrouter https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot.git
+   cd csc649-group02-smart-property-chatbot
+   ```
 
-# 2. Download the project
-git clone https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot.git
-cd csc649-group02-smart-property-chatbot
+2. For a fresh checkout, copy `.env.example` to `.env`. On macOS or Linux, run `cp .env.example .env`. On Windows, run `copy .env.example .env`. If you already have a `.env`, edit it directly. Set `OPENROUTER_API_KEY` to your own key.
+3. Install the dependencies and start Gradio.
 
-# 3. Add your Gemini API key
-cp .env.example .env             # Windows: copy .env.example .env
-#    then open .env and paste your key from https://aistudio.google.com/apikey
-```
+   ```bash
+   uv sync
+   uv run app/app.py
+   ```
 
-### Every time
-
-```bash
-uv sync            # install / update libraries (the first run takes a few minutes)
-uv run app/app.py  # start the chatbot
-```
-
-Open the link it prints (usually http://127.0.0.1:7860). The first question that reaches retrieval downloads the MiniLM embedding model if it is not already cached, so that reply can take longer. Later questions reuse the model and FAQ index in memory. Restart the app after changing `data/faq.csv` so it rebuilds the index from the updated data.
+Open the local URL printed in Terminal. The first question may take longer while MiniLM loads. Later questions reuse the FAQ index. Restart the app after editing the FAQ or backend.
 
 ### Adding a new library
 

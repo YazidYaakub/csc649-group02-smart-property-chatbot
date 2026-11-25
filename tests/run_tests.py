@@ -355,10 +355,10 @@ def main() -> None:
 
     # allow direct execution to import the project's backend
     sys.path.insert(0, str(PROJECT_ROOT))
-    from src.chatbot import GEMINI_MODEL, REFUSAL, answer
+    from src.chatbot import MODEL, REFUSAL, answer
 
-    metadata = make_run_metadata(GEMINI_MODEL, args.phase)
-    print(f"Model: {GEMINI_MODEL}")
+    metadata = make_run_metadata(MODEL, args.phase)
+    print(f"Model: {MODEL}")
     print(f"Run ID: {metadata['run_id']}")
     print(
         f"Running cases {selected[0]['case_id']} "

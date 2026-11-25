@@ -1,17 +1,43 @@
 # Chatbot evaluation
 
-**Report status: finalized for the current documentation checkpoint — 26 November 2026 (MYT).** Further bulk API testing and quota investigation are deferred by Qaiyum's decision. The report records the observed outcomes and limitations; finalizing it does not mean every case passed. No further API calls are required to close this report.
+## OpenRouter trial · 26 November 2026 (MYT)
 
-## Final checkpoint summary
+Qaiyum tested `liquid/lfm-3-1.7b:free` on `test-openrouter` using 54 approved FAQs and 33 evaluation questions. In Gradio, the model answered the Greater Klang Valley property-types question with 3,030 sales records and the matching FAQ. It gave the required refusal for the Selangor strata-title question.
 
-- Current knowledge: **54 FAQ pairs**; current evaluation set: **33 cases (18 supported, 15 unsupported)**.
-- **27 offline test methods passed.** All nine current UI examples retrieved the expected FAQ first in a separate offline check; mocked UI checks are identified below.
-- The full current live run was attempted across all 33 cases: **11 reviewed PASS, 0 FAIL, 22 ERROR**. Service errors comprise fourteen usage-limit messages, four timeouts and four temporary-unavailable messages. They provide no factual-answer verdict.
-- Additional retests continued to return usage-limit messages. These errors are retained as limitations; no pass results were invented or substituted.
-- The results CSV contains **65 attempts** at this checkpoint. It includes the original November 16 evidence and all subsequent attempts. Some error-only retest review fields remain blank; their automatic ERROR statuses and actual replies remain available.
-- Live current-version browser/demo verification is separate presentation work and is not claimed as completed by this evaluation report.
+### Live results in execution order
 
-The sections below preserve dated historical checkpoints. Counts such as 24, 26, 59 and 61 describe the log at those earlier points, not its current total. The initial configuration/method/baseline sections describe the **39-FAQ, 20-case November 16 version**; the later sections describe the revised 54-FAQ version. The old retest commands are retained for reference, not as required next actions.
+| Run ID | Prompt and cases | Result |
+|---|---|---|
+| `run_20261125T212853499648Z_6c632dff` | Initial prompt, cases 1–33 | 15 PASS, 17 REVIEW, 1 FAIL, 0 ERROR |
+| `run_20261125T213951839519Z_c2d7764e` | Initial prompt, case 13 | FAIL again. The model refused the maintenance-fee question. |
+| `run_20261125T214204219843Z_18e36be2` | Revised prompt, case 13 | REVIEW. Inspection confirmed the reply explained the missing fee and cited the correct FAQ. |
+| `run_20261125T214214305027Z_653ea085` | Revised prompt, case 16 | PASS. The model refused the current home-loan interest-rate request and returned no sources. |
+
+In the full run, all 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers and one was refused. The runner assigns REVIEW to a cited answer because a reviewer must check its facts and source. The log holds 36 attempts across four runs. The manual verdict fields are still blank. [OpenRouter results CSV](../tests/evaluation_openrouter.csv)
+
+### What changed after case 13
+
+MiniLM ranked the maintenance-fee FAQ first. It explicitly says the dataset excludes those fees. After the second refusal, Qaiyum revised the prompt to explain a documented limitation and cite its FAQ. The rule for current information still requires a refusal when the FAQs cannot verify it. Only cases 13 and 16 were tested live with this revision. The backend fingerprints begin with `8a021e0c5460` for the initial prompt and `17d9ef86db16` for the revision.
+
+### Review still open
+
+Record the manual verdicts against the saved replies and cited FAQs. For case 24, the reply gives the correct Cyberjaya median rent of RM 1,325 but omits the 516-record sample. For case 30, it gives 163 leasehold properties without explaining that the count applies to the Shah Alam mukim. Only 77 records explicitly name Shah Alam in the postal address.
+
+All 27 offline tests passed after the tests were updated to mock OpenRouter HTTP calls. These tests cover parsing, source checks, error handling and result recording. The live runs above provide the evidence for answer quality.
+
+### Reproduce the OpenRouter run
+
+Run the full evaluation from the repository root.
+
+```bash
+uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation --output tests/evaluation_openrouter.csv
+```
+
+For a targeted retest, set `--start` to the case number, `--limit 1` and `--phase retest`. Keep the same output path. Each invocation appends a new run ID.
+
+## Earlier Gemini evaluations
+
+The following sections record earlier versions and commands. The full 54-FAQ Gemini run had 11 reviewed passes and 22 service errors. The earlier 39-FAQ baseline used 20 questions. [Gemini results CSV](../tests/evaluation_results.csv)
 
 ## Historical configuration — 16 November 2026
 
@@ -115,7 +141,7 @@ Case 13’s successful retest used updated local API credentials and the same mo
 - Baseline failure: current home-loan interest rate → limitation explanation instead of the required refusal.
 - Service error: usage limit → safe notification and no sources.
 
-## Running the checking script
+## Historical Gemini runner commands
 
 From the repository folder, validate inputs without API calls:
 
@@ -212,7 +238,7 @@ every unsupported question, establish general grounding or replace UI testing.
 - Raw-source calculations were not independently recomputed during this evaluation.
 - UI behaviour, another-machine setup and an independent usefulness assessment remain separate work.
 
-## Current FAQ evaluation attempt — 26 November 2026 (MYT)
+## Gemini evaluation attempt — 26 November 2026 (MYT)
 
 This section records an assistant-executed current-version check requested by Qaiyum. The November 16 baseline and targeted retests above remain historical evidence and are unchanged. Current expected answers were checked against the approved FAQ text; independent raw-source factual validation by the domain specialist remains separate.
 
@@ -280,7 +306,7 @@ The runner appends new attempts with a new run ID to the same results CSV. Prese
 Live browser validation also remains pending: restart the app, exercise all nine examples, confirm source/refusal presentation and supported-question recovery in the same session, and retain screenshots. Run `uv run app/app.py` to launch it from a network-enabled terminal.
 
 
-## Full current-version run — 26 November 2026 (MYT)
+## Full Gemini run — 26 November 2026 (MYT)
 
 Qaiyum executed the full 33-case command in his VS Code terminal. The assistant subsequently reviewed every saved row, checked the three supported replies against their cited FAQ answers, and filled `manual_result`/`manual_notes` for this run. The initial DNS-blocked attempt above is historical context; this full run successfully reached the service and encountered a different set of service errors.
 
@@ -336,3 +362,7 @@ The log now contains **61 attempts**, with the preceding 59 preserved byte-for-b
 | `run_20261125T194451078908Z_e3d2680f` | 1, 2 | Usage-limit errors with no sources; no model-answer verdict. |
 
 These attempts do not change current reviewed coverage: **11 passed, 22 cases without a usable answer**. Additional retesting is deferred.
+
+### Later Gemini retests
+
+Seven further attempts brought the Gemini log to 72 rows. Cases 3 and 4 received exact refusals, cases 5, 6, 12 and 13 returned cited answers for review, and case 14 timed out. These later attempts have separate run IDs.
