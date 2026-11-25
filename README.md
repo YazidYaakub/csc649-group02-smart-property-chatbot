@@ -121,7 +121,7 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 | Integration | `google-genai`, `client.models.generate_content()` |
 | API credential | `GEMINI_API_KEY` from the project-root `.env` or the process environment |
 | Request timeout | 120,000 milliseconds / 120 seconds |
-| Attempts | 1 total attempt; no automatic retries |
+| Attempts | Up to 2 attempts with backoff for HTTP 500, 502, 503, 504 and SDK-transient transport errors. HTTP 429 stops immediately. |
 | Output | JSON with `reply` and integer `source_ids` |
 | Temperature, thinking and output-token limits | Not explicitly set; provider defaults apply |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` on CPU |
@@ -138,7 +138,7 @@ Gemini 3.6 Flash was selected after a real connection test succeeded for this pr
 - **Retrieval mistakes.** If the closest FAQ question is the wrong one, the answer will be wrong or the bot will refuse. Similar place names can be confused.
 - **English-focused retrieval.** The selected MiniLM model is intended for English text; Malay retrieval/answer quality has not been evaluated.
 - **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Cyberjaya?" are not linked to the previous question.
-- **Service dependency.** Internet access, a configured Gemini API key and available project/model quota are needed. The current evaluation encountered usage-limit, timeout and temporary-unavailable messages. Each request has one attempt and a 120-second timeout; automatic retries/fallback are not implemented.
+- **Service dependency.** Internet access, a configured Gemini API key and available project/model quota are needed. The current evaluation encountered usage-limit, timeout and temporary-unavailable messages. Each attempt has a 120-second timeout. A transient service failure can trigger one retry.
 
 ## 7. Evaluation
 

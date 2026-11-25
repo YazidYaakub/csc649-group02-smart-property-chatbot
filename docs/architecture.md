@@ -21,7 +21,7 @@ flowchart TD
 | [FAQ dataset](../data/faq.csv) and [loader](../src/data_loader.py) | Supply the facts used at runtime. The loader checks the question and answer columns, rejects missing or blank text and duplicate pairs, and requires at least 30 pairs.                  |
 | [MiniLM index](../src/embedding_index.py)                          | Encodes FAQ questions on the CPU with `sentence-transformers/all-MiniLM-L6-v2`. The process reuses the model and FAQ vectors across requests.                                            |
 | [Python backend](../src/chatbot.py)                                | Ranks FAQ questions by cosine similarity using normalized vectors, builds the prompt from the three closest pairs, and checks Gemini’s reply before returning it to Gradio.              |
-| Gemini API                                                         | Uses `gemini-3.6-flash` to generate a JSON reply with integer source IDs. Each request allows one attempt with a 120-second timeout. The app leaves temperature at the provider default. |
+| Gemini API                                                         | Uses `gemini-3.6-flash` to generate a JSON reply with integer source IDs. Each attempt has a 120-second timeout. Transient server or transport errors can trigger one retry with backoff. HTTP 429 stops immediately. The app leaves temperature at the provider default. |
 
 ## How a question becomes an answer
 
