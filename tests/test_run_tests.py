@@ -209,7 +209,7 @@ class RecordingTests(unittest.TestCase):
             with patch("builtins.__import__", side_effect=guarded_import):
                 with redirect_stdout(self.console):
                     runner.main()
-        self.assertIn("Test cases: 20", self.console.getvalue())
+        self.assertIn(f"Test cases: {len(runner.load_cases())}", self.console.getvalue())
         self.assertFalse(self.output.exists())
 
     def test_cli_rejects_bad_log_before_importing_backend(self):
