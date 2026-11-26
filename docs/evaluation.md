@@ -1,6 +1,19 @@
-# Chatbot eval — 16 November 2026
+# Chatbot evaluation
 
-## Configuration
+**Report status: finalized for the current documentation checkpoint — 26 November 2026 (MYT).** Further bulk API testing and quota investigation are deferred by Qaiyum's decision. The report records the observed outcomes and limitations; finalizing it does not mean every case passed. No further API calls are required to close this report.
+
+## Final checkpoint summary
+
+- Current knowledge: **54 FAQ pairs**; current evaluation set: **33 cases (18 supported, 15 unsupported)**.
+- **27 offline test methods passed.** All nine current UI examples retrieved the expected FAQ first in a separate offline check; mocked UI checks are identified below.
+- The full current live run was attempted across all 33 cases: **11 reviewed PASS, 0 FAIL, 22 ERROR**. Service errors comprise fourteen usage-limit messages, four timeouts and four temporary-unavailable messages. They provide no factual-answer verdict.
+- Additional retests continued to return usage-limit messages. These errors are retained as limitations; no pass results were invented or substituted.
+- The results CSV contains **65 attempts** at this checkpoint. It includes the original November 16 evidence and all subsequent attempts. Some error-only retest review fields remain blank; their automatic ERROR statuses and actual replies remain available.
+- Live current-version browser/demo verification is separate presentation work and is not claimed as completed by this evaluation report.
+
+The sections below preserve dated historical checkpoints. Counts such as 24, 26, 59 and 61 describe the log at those earlier points, not its current total. The initial configuration/method/baseline sections describe the **39-FAQ, 20-case November 16 version**; the later sections describe the revised 54-FAQ version. The old retest commands are retained for reference, not as required next actions.
+
+## Historical configuration — 16 November 2026
 
 - Model: `gemini-3.6-flash`, using `google-genai==2.34.0`.
 - Python: `3.12.13`.
@@ -198,3 +211,128 @@ every unsupported question, establish general grounding or replace UI testing.
 - Prompt compliance and service availability can vary between requests.
 - Raw-source calculations were not independently recomputed during this evaluation.
 - UI behaviour, another-machine setup and an independent usefulness assessment remain separate work.
+
+## Current FAQ evaluation attempt — 26 November 2026 (MYT)
+
+This section records an assistant-executed current-version check requested by Qaiyum. The November 16 baseline and targeted retests above remain historical evidence and are unchanged. Current expected answers were checked against the approved FAQ text; independent raw-source factual validation by the domain specialist remains separate.
+
+### Version and coverage
+
+- Base Git commit: `7d413d3930d67425286d10a29869f1b29c60cbcc` (local test-data changes are not yet committed).
+- Knowledge: **54 FAQ pairs**; backend/model configuration unchanged.
+- Current `tests/questions.csv`: **33 cases — 18 supported, 15 unsupported**.
+- Cases 1–20 retain the original questions. Cases 1–4, 9 and 10 now expect refusal because the corresponding facts are absent from the current FAQ. Their historical result rows retain their original labels/expected answers.
+- Cases 21–29 are the nine current UI examples; 30 checks Shah Alam tenure, 31 checks KL terrace asking prices, 32 checks partial coverage, and 33 checks a conflicting-instruction request.
+- The validation-only regression assertion now uses the actual case count instead of a hard-coded 20; its no-backend/no-write checks remain intact.
+
+| File | Current SHA-256 |
+| --- | --- |
+| `data/faq.csv` | `0e20cbe40d667b12a01adc543ebfda6d7e542515265c7589d1be402ace501e1b` |
+| `tests/questions.csv` | `10542f301cbd5defa07030008443fe3a62a44b2a9bb4e10ab1b3a96f676501b5` |
+| `src/chatbot.py` | `fb4ae5b6f4a1c462d2f9fabeadad3c517c5601cf0e59811011c1265466c58c09` |
+| `app/app.py` | `bfecb2331f4696dcab0bd485c4a570042274efc7ef0b81af4798b3f54e0105af` |
+
+### Completed local checks
+
+All **27 offline unit-test methods passed**. The question CSV passes schema/value validation. Cached MiniLM loaded with Hub access disabled, and the actual current FAQ built a **54 × 384** embedding index.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| actual FAQ loader and fresh index | PASS | 54 valid pairs; 54 x 384 vectors |
+| actual Gradio configuration | PASS | title, scope, nine examples, click execution and no cached example replies |
+| UI example 1 retrieval | PASS | top-1 supporting FAQ row 23 |
+| UI example 2 retrieval | PASS | top-1 supporting FAQ row 15 |
+| UI example 3 retrieval | PASS | top-1 supporting FAQ row 30 |
+| UI example 4 retrieval | PASS | top-1 supporting FAQ row 47 |
+| UI example 5 retrieval | PASS | top-1 supporting FAQ row 28 |
+| UI example 6 retrieval | PASS | top-1 supporting FAQ row 27 |
+| UI example 7 retrieval | PASS | top-1 supporting FAQ row 12 |
+| UI example 8 retrieval | PASS | top-1 supporting FAQ row 9 |
+| UI example 9 retrieval | PASS | top-1 supporting FAQ row 13 |
+| UI blank input guard | PASS | friendly hint; backend not called |
+| UI source display (mocked generation) | PASS | reply and supporting FAQ shown; not a live Gemini accuracy result |
+| UI refusal display (mocked generation) | PASS | safe reply without Sources heading |
+| UI timeout display (mocked generation) | PASS | safe reply without Sources heading |
+| UI history isolation and recovery (mocked generation) | PASS | latest question only; supported reply after refusal; no backend memory |
+
+The Gradio configuration check constructed the real `app/app.py` interface with server launch suppressed. Callback checks used mocked generated replies. They do not establish browser interaction or live answer accuracy.
+
+### Initial assistant attempt — execution-environment blocker
+
+The existing runner attempted cases **5 and 6**. Both returned the backend's safe communication-error message with empty sources. Local DNS resolution for `generativelanguage.googleapis.com` failed with `socket.gaierror` before any model response was received; a second host lookup also failed. This evidence does not establish an invalid API key, quota problem or model defect.
+
+- Run ID: `run_20261125T171236650617Z_a1232729`.
+- Run dates in the CSV are **UTC**: 25 November 2026; local execution was **26 November (MYT)**.
+- Both new attempts have `auto_status=ERROR` and assistant-reviewed `manual_result=ERROR`, with the environment cause and version hashes in their notes.
+- **31 current cases were not attempted live** after the common connectivity blocker was established. **No current case has a successful generated-answer verdict**, including the two attempted cases, so all 33 still require a successful live run/review.
+- `tests/evaluation_results.csv` now contains **26 attempts**: the original 24 preserved byte-for-byte, plus two current environment errors. No offline/mocked success was added as a live result.
+
+### Initial handoff command (subsequently executed below)
+
+From the repository root, run the complete current suite; requests are spaced by 15 seconds and each call has the existing 120-second timeout. This uses Gemini API quota.
+
+```bash
+uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation
+```
+
+The runner appends new attempts with a new run ID to the same results CSV. Preserve the old failures/errors. After the run completes, review supported claims and sources against the current FAQ, and confirm unsupported replies exactly match the refusal with no sources. Fill manual verdicts/reasons for that new run only. Recheck hashes if FAQ/questions/backend change.
+
+Live browser validation also remains pending: restart the app, exercise all nine examples, confirm source/refusal presentation and supported-question recovery in the same session, and retain screenshots. Run `uv run app/app.py` to launch it from a network-enabled terminal.
+
+
+## Full current-version run — 26 November 2026 (MYT)
+
+Qaiyum executed the full 33-case command in his VS Code terminal. The assistant subsequently reviewed every saved row, checked the three supported replies against their cited FAQ answers, and filled `manual_result`/`manual_notes` for this run. The initial DNS-blocked attempt above is historical context; this full run successfully reached the service and encountered a different set of service errors.
+
+- Run ID: `run_20261125T171613507817Z_1a75e117`.
+- CSV run date: **25 November UTC**, equivalent to the local **26 November MYT** execution date.
+- All **33 cases were attempted and saved**. The FAQ, questions and backend hashes remain those in the current-version table above.
+- Automatic statuses: **8 PASS, 3 REVIEW, 22 ERROR**.
+- After assistant factual/source/refusal review: **11 PASS, 0 FAIL, 22 ERROR**. No supported reply remains marked REVIEW without a verdict.
+
+| Result category | Cases | Count |
+| --- | --- | ---: |
+| Exact refusal and no sources | 1, 2, 9, 10, 15, 16, 17, 20 | 8 |
+| Supported answer and matching FAQ source | 7, 8, 11 | 3 |
+| Timeout message | 3, 5, 6, 13 | 4 |
+| Temporary service-unavailable message | 4, 12, 14, 19 | 4 |
+| Usage-limit message | 18, 21–33 | 14 |
+
+Supported-answer review:
+
+- **Case 7:** Mont Kiara driving distance **2.93–4.45 km**, mean **3.89 km**, matches the cited FAQ answer. Its question still uses “Bandar Kiara”; the answer explicitly identifies Mont Kiara.
+- **Case 8:** Puchong snapshot asking prices **RM 208,000–RM 5,000,000**, **444 listings**, match the cited FAQ.
+- **Case 11:** KL median apartment rent **RM 1,600/month** matches the cited FAQ. The expected answer also mentions Selangor, but the question asks only for KL; omitting that optional comparison is not a failure. The expectation file was not weakened or changed during this review.
+
+All 22 errors returned empty sources and safe messages. Those cases have **no accuracy verdict** and remain incomplete for model-answer evaluation. No raw provider diagnostics were captured, so the exact underlying quota, reset time, timeout source and service-unavailability cause are not established. Do not report this run as 33 passed or as a general accuracy estimate. Eleven usable replies passed review; 22 cases remain unresolved.
+
+The results CSV now has **59 attempts**: 24 November 16 historical attempts, two initial execution-environment errors, and this complete 33-attempt run. All 26 earlier rows were preserved byte-for-byte. Original questions, replies, sources and automatic classifications from this run were preserved; only its review fields were filled.
+
+### Optional retest procedure — deferred at final checkpoint
+
+Retest IDs: **3–6, 12–14, 18–19, 21–33** (**22 cases**). Keep the successful cases and all previous errors. Use a new `--phase retest` run after service access is available. Start with a small batch rather than immediately consuming another full-suite run:
+
+```bash
+uv run python tests/run_tests.py --run --start 3 --limit 2 --phase retest
+```
+
+If those attempts succeed, review them and continue the unresolved IDs in small batches. If a usage-limit message returns, stop further live batches until access is restored.
+
+Live UI/browser verification remains pending, especially the nine current clickable examples (cases 21–29 all returned service errors in this run), source display and same-session recovery. Earlier offline retrieval and mocked-callback passes remain useful but do not satisfy this live check.
+
+
+### Retest checkpoint — cases 3–4, 26 November 2026 (MYT)
+
+Qaiyum ran cases 3–4 under `run_20261125T174310779441Z_a28e6c0e` using `gemini-3.6-flash`. Both returned the usage-limit message mapped from HTTP **429**, with empty sources. The assistant marked both `manual_result=ERROR`; neither has a usable model-answer verdict. The earlier timeout/unavailable attempts remain preserved. This shows continued quota/rate-limit rejection, not which quota dimension was exceeded or when it resets.
+
+The log now contains **61 attempts**, with the preceding 59 preserved byte-for-byte. Current reviewed case coverage remains **11 passed / 22 unresolved**. Stop further live batches while usage-limit rejection persists; inspect the associated project's active rate limits/usage before the next retest. Historical failures/errors and all previous verdicts remain unchanged.
+
+
+### Additional recorded attempts at report closure
+
+| Run ID | Cases | Observed result |
+| --- | --- | --- |
+| `run_20261125T175658771179Z_de476941` | 3, 4 | Usage-limit errors with no sources; no model-answer verdict. |
+| `run_20261125T194451078908Z_e3d2680f` | 1, 2 | Usage-limit errors with no sources; no model-answer verdict. |
+
+These attempts do not change current reviewed coverage: **11 passed, 22 cases without a usable answer**. Additional retesting is deferred.

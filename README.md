@@ -1,18 +1,18 @@
-# Smart Property Chatbot
+# KV Property Chatbot
 
-A domain-specific chatbot for answering questions about Malaysian property information using Retrieval-Augmented Generation (RAG).
+A domain-specific chatbot for answering questions about Klang Valley property using a curated FAQ dataset and Retrieval-Augmented Generation (RAG).
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **Checkpoint: 25 November 2026.** UI integration passed ( browser check , 2 supported + 1 refusal. Setup and launch were verified using the existing local environment.Final demo deliverables remain in progress.
-
+> **Checkpoint: 26 November 2026 (MYT).** Current FAQ has 54 valid pairs, all 27 offline tests passed.Current live UI/demo evidence remains pending.
 ## 1. Purpose
 
-Help users explore a curated property dataset through natural-language questions regarding prices, locations, property types, amenities and rental summaries based from the dataset rather than verified current market conditions.
+Help users explore Greater Klang Valley property snapshots through natural-language questions about asking prices, locations, property types, nearby amenities and rental summaries.
 
 ## 2. Scope
+
 ### Coverage
-For the first release, the chatbot will:
+The chatbot is designed to:
 
 - Answer property questions supported by the approved Q&A dataset.
 - Retrieve relevant Q&A pairs when users phrase questions differently.
@@ -21,6 +21,7 @@ For the first release, the chatbot will:
 - Decline questions that the available knowledge cannot answer.
 
 Agreed unsupported-question response is:
+
 > I am unable to provide the answer at this time, it is beyond my knowledge.
 
 ### Boundaries
@@ -31,6 +32,8 @@ This is a **property FAQ assistant**. The chatbot **does not provide**:
 - Price predictions or guaranteed investment returns.
 - Personalised legal, financial, or mortgage advice.
 - Answers unsupported by the approved dataset.
+- Property info outside of Klang Valley
+
 ## 3. Team and responsibilities
 
 | Member | GitHub account                                | Role               | Main responsibilities                                                  |
@@ -42,8 +45,7 @@ This is a **property FAQ assistant**. The chatbot **does not provide**:
 
 ## 4. Dataset
 
-The chatbot's knowledge is **`data/faq.csv`**: 39 question and answer pairs about Malaysian residential property (columns: `Question`, `Answer`, UTF-8).
-
+The chatbot's knowledge is **[data/faq.csv](data/faq.csv)**: **54 question-answer pairs** focused on Greater Klang Valley residential property (columns: `Question`, `Answer`, UTF-8).
 The Q&A pairs were written by the Domain Specialist from three public Kaggle datasets, kept in `data/`:
 
 | File | What it contains | Rows | Source |
@@ -51,6 +53,12 @@ The Q&A pairs were written by the Domain Specialist from three public Kaggle dat
 | `Malaysia_property_data.csv` | Property listings for sale: price, property type, tenure, furnishing, location and nearby amenities | 7,353 | [Malaysia Residential Real Estate](https://www.kaggle.com/datasets/octopus69/malaysia-residential-real-estate) |
 | `mudah-apartment-kl-selangor.csv` | Apartment and condominium rental listings in Kuala Lumpur and Selangor | 19,991 | [Rent Pricing Kuala Lumpur, Malaysia](https://www.kaggle.com/datasets/ariewijaya/rent-pricing-kuala-lumpur-malaysi) |
 | `malaysia_house_price_data_2025.csv` | Median price, price per sq ft and number of transactions per township (2025) | 2,000 | [House Prices in Malaysia 2025](https://www.kaggle.com/datasets/lyhatt/house-prices-in-malaysia-2025) |
+
+### Dataset scope and preparation
+
+The FAQ's Greater Klang Valley sales summaries describe a **filtered subset of 3,030 sales records**. Rental summaries refer to advertised monthly rent; the 2025 township data describes transaction statistics. Keep the geography, property type and measurement attached to each value. The backend retrieves prepared FAQ answers and does not filter or calculate totals from the raw tables at question time.
+
+The source note is in [data/datasource_note.md](data/datasource_note.md).
 
 ### Runtime preparation
 
@@ -113,7 +121,7 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 | Integration | `google-genai`, `client.models.generate_content()` |
 | API credential | `GEMINI_API_KEY` from the project-root `.env` or the process environment |
 | Request timeout | 120,000 milliseconds / 120 seconds |
-| Attempts | 1 total attempt; no automatic retries |
+| Attempts | Up to 2 attempts with backoff for HTTP 500, 502, 503, 504 and SDK-transient transport errors. HTTP 429 stops immediately. |
 | Output | JSON with `reply` and integer `source_ids` |
 | Temperature, thinking and output-token limits | Not explicitly set; provider defaults apply |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` on CPU |
@@ -125,29 +133,30 @@ Gemini 3.6 Flash was selected after a real connection test succeeded for this pr
 ## 6. Limitations
 
 - **Snapshot data.** Prices and listings come from datasets collected at one point in time. They are not live and may be out of date.
-- **Only what is in the FAQ.** The chatbot can only answer the 39 Q&A topics. Questions that the raw datasets could answer, but that are not in `faq.csv`, are refused.
+- **FAQ coverage.** Answers depend on the 54 curated FAQ pairs. Facts present only in raw datasets are unavailable to the answering pipeline.
 - **Approximate counts.** Some counts depend on how a place name is matched in the raw data (e.g. area name vs full address), so a different filter can give a slightly different number.
 - **Retrieval mistakes.** If the closest FAQ question is the wrong one, the answer will be wrong or the bot will refuse. Similar place names can be confused.
-- **English only.** The embedding model is trained on English, so questions in Malay may not find the right Q&A.
-- **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Penang?" are not linked to the previous question.
-- **Needs internet and a Gemini API key.** The free Gemini tier has rate limits, so many questions in a short time may return a "please try again" message.
+- **English-focused retrieval.** The selected MiniLM model is intended for English text; Malay retrieval/answer quality has not been evaluated.
+- **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Cyberjaya?" are not linked to the previous question.
+- **Service dependency.** Internet access, a configured Gemini API key and available project/model quota are needed. The current evaluation encountered usage-limit, timeout and temporary-unavailable messages. Each attempt has a 120-second timeout. A transient service failure can trigger one retry.
 
 ## 7. Evaluation
 
-### Live baseline and targeted follow-ups
+### Current FAQ evaluation — 26 November 2026 (MYT)
 
-[tests/questions.csv](tests/questions.csv) contains **20 cases: 13 supported and 7 unsupported**.
+[tests/questions.csv](tests/questions.csv) contains **33 cases: 18 supported and 15 unsupported**. It retains the original 20 questions with six removed-coverage cases reclassified as unsupported, adds all nine current UI examples, and includes geographic distinction, partial-coverage and conflicting-instruction checks.
 
-- Baseline: **19 passed; 1 failed**, after manual factual/source and refusal-policy review.
-- Case 16 failed because it returned a dataset-limitation explanation for a current bank-rate request instead of the agreed exact refusal.
-- The prompt was clarified; case 16 subsequently passed. Case 13's supported maintenance-fee limitation answer passed a separate later retest.
-- Two intervening usage-limit errors are retained in the evidence.
+Qaiyum executed the complete run using `gemini-3.6-flash`; the saved replies and FAQ sources were subsequently reviewed with ChatGPT assistance, identified in each review note.
 
-The [consolidated CSV](tests/evaluation_results.csv) preserves **24 attempts across 20 questions and five historical runs**, including failures, errors and manual-review notes. This combined history is **not a fresh 20/20 run of the revised prompt**.
+| Reviewed outcome | Count | Interpretation |
+| --- | ---: | --- |
+| PASS | 11 | Three supported answers with matching FAQ sources and eight exact refusals without sources. |
+| FAIL | 0 | No incorrect answer was identified among the usable replies received. |
+| ERROR | 22 | No usable answer: 14 usage-limit messages, four timeouts and four temporary-unavailable messages. These cases have no accuracy verdict. |
 
 ### Offline regression suite
 
-**27 test methods passed on 16 November 2026:** 13 backend methods and 14 recording-runner methods, with additional subcases. Verification monitored and blocked socket connections; no network connections were attempted.
+**All 27 test methods passed again on 26 November 2026:** 13 backend methods and 14 recording-runner methods, with additional subcases. These verify input/data validation, source parsing, mocked API/transport failures and recording behaviour. They do not measure live model accuracy. The actual current FAQ loader and a fresh **54 × 384** embedding index were also checked.
 
 After installing dependencies, run the complete offline suite without API calls or embedding downloads:
 
@@ -161,13 +170,13 @@ Validate the question CSV without calling the backend:
 uv run python tests/run_tests.py
 ```
 
-An explicit live batch consumes API usage:
+Once service access is available, an explicit small retest batch consumes API usage:
 
 ```bash
-uv run python tests/run_tests.py --run --start 1 --limit 2
+uv run python tests/run_tests.py --run --start 3 --limit 2 --phase retest
 ```
 
-Real runs append to `tests/evaluation_results.csv` with a unique run ID, phase, UTC date, model and backend fingerprint. `--phase retest` labels a retest; `--output` selects another compatible log. Use one writer at a time. Existing logs are validated before backend access, manual reviews are preserved and completed attempts are flushed progressively. Automatic resume is not implemented.
+Real runs append to `tests/evaluation_results.csv` with a unique run ID, phase, UTC date, model and backend fingerprint. `--phase retest` labels a retest; `--output` selects another compatible log. Use one writer at a time. Existing logs are validated before backend access, manual reviews are preserved and completed attempts are flushed progressively. Automatic resume is not implemented. Stop additional batches if usage-limit errors persist; retain failed/error attempts and append later retests under new run IDs.
 
 The [evaluation report](docs/evaluation.md) contains the full method, commands, configuration, examples and limits. UI integration and independent setup verification remain separate from these tests.
 
@@ -280,6 +289,6 @@ That's fine, but:
 | --------------------- | ------------------------------------------------------------------------- |
 | Week 5: 26 Oct–1 Nov  | Group/domain/repository setup                                             |
 | By 8 Nov              | Lecturer `tengkuzatul` collaborator access; leader to retain confirmation |
-| Week 8: 16–22 Nov     | Current integration, testing and documentation work                       |
+| Week 8: 16–22 Nov     | Initial integration, testing and documentation work                       |
 | Week 9: 23–29 Nov     | Submission window; follow the exact announced uFuture cutoff              |
 | Week 10: 30 Nov–6 Dec | Presentation window                                                       |

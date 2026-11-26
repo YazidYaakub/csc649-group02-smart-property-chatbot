@@ -201,7 +201,11 @@ def answer(question: str) -> tuple[str, list[str]]:
             api_key=key,
             http_options=types.HttpOptions(
                 timeout=120000,
-                retry_options=types.HttpRetryOptions(attempts=1),
+                retry_options=types.HttpRetryOptions(
+                    attempts=2,
+                    initial_delay=2,
+                    http_status_codes=[500, 502, 503, 504],
+                ),
             ),
         ) as client:
             response = client.models.generate_content(
