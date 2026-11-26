@@ -6,7 +6,7 @@ The chatbot answers Greater Klang Valley property questions from 54 approved FAQ
 
 ```mermaid
 flowchart TD
-    ui["Gradio chat"] -->|Current question| backend["Python backend"]
+    ui["Gradio chat"] -->|Question and recent messages| backend["Python backend"]
     backend -->|Question to match| search["MiniLM retrieval"]
     faq["Approved FAQ CSV"] -->|Questions and answers| search
     search -->|Top three FAQ rows| backend
@@ -19,7 +19,7 @@ flowchart TD
 
 | Component                                                          | What it does                                                                                                                                                                             |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Gradio interface](../app/app.py)                                  | Sends the latest question. When an answer has sources, it lists the cited FAQ questions beneath the reply.                                                                               |
+| [Gradio interface](../app/app.py)                                  | Passes the latest question and chat history to the backend. It lists cited FAQ questions beneath the reply. |
 | [FAQ dataset](../data/faq.csv) and [loader](../src/data_loader.py) | Supply the facts used at runtime. The loader checks the question and answer columns, rejects missing or blank text and duplicate pairs, and requires at least 30 pairs.                  |
 | [MiniLM index](../src/embedding_index.py)                          | Encodes FAQ questions on the CPU with `sentence-transformers/all-MiniLM-L6-v2`. The process reuses the model and FAQ vectors across requests.                                            |
 | [Python backend](../src/chatbot.py)                                | Ranks FAQ questions by cosine similarity using normalized vectors, builds the prompt from the three closest pairs, and checks the returned reply before returning it to Gradio.              |
@@ -30,7 +30,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     input["Question in Gradio"] -->|Blank| hint["Show input hint"]
-    input -->|Has text| retrieve["Check API key and retrieve FAQs"]
+    input -->|Has text| retrieve["Check API key, clarify follow-up if needed, and retrieve FAQs"]
     retrieve -->|Key or retrieval error| error["Show error without sources"]
     retrieve -->|Three matches| prompt["Build prompt with numbered FAQ pairs"]
     prompt --> generate["Request structured JSON from OpenRouter"]
@@ -40,5 +40,7 @@ flowchart TD
     validate -->|Valid cited IDs| answer["Show answer with cited FAQ questions"]
     validate -->|Unusable response| error
 ```
+
+With recent chat context, the backend asks OpenRouter for a standalone search question before retrieval. It sends up to four prior text messages. If clarification fails, the app asks for the full question in a new chat. The retrieved FAQs remain the source of property facts.
 
 The model cites a limitation FAQ when it explicitly explains a missing figure, such as a recurring fee. It must refuse when the retrieved FAQs cannot answer the question. For example, a recorded asking price cannot establish today’s price. For an answer, the backend checks that every cited ID belongs to a retrieved row and removes repeated citations. Factual accuracy still requires comparing the reply with the cited FAQ text.

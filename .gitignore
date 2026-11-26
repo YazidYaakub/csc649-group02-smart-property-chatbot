@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+/app.log
 
 # Model files / caches (too big for GitHub)
 *.bin
