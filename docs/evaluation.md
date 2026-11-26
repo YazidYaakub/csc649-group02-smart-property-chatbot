@@ -17,7 +17,17 @@ In the full run, all 15 unsupported questions received the exact refusal. Of the
 
 ### What changed after case 13
 
-MiniLM ranked the maintenance-fee FAQ first. It explicitly says the dataset excludes those fees. After the second refusal, Qaiyum revised the prompt to explain a documented limitation and cite its FAQ. The rule for current information still requires a refusal when the FAQs cannot verify it. Only cases 13 and 16 were tested live with this revision. The backend fingerprints begin with `8a021e0c5460` for the initial prompt and `17d9ef86db16` for the revision.
+MiniLM ranked the maintenance-fee FAQ first. It explicitly says the dataset excludes those fees. After the second refusal, Qaiyum revised the prompt to explain a documented limitation and cite its FAQ. The rule for current information still requires a refusal when the FAQs cannot verify it. The CSV records only cases 13 and 16 as retests of the revised prompt. The backend fingerprints begin with `8a021e0c5460` for the initial prompt and `17d9ef86db16` for the revision.
+
+### Live Gradio checks on `test-openrouter`
+
+Qaiyum ran these three manual UI checks using OpenRouter and `liquid/lfm-3-1.7b:free`. The displayed answers and sources were checked against [the FAQ dataset](../data/faq.csv).
+
+| Question as entered | Observed reply and source | Review |
+|---|---|---|
+| what is the cheapest terrace in subang | RM 595,000 was the lowest asking price across 25 Subang Jaya terrace-house records. The range was RM 595,000 to RM 1,750,000, with a median of RM 930,000. Source shown was FAQ 32, *Can you compare the property types, sale prices and rents in Subang Jaya and Bandar Sunway?* | Pass. The figures match the recorded asking prices. |
+| i wanted to find strata title property in Selangor, please list all type of property | “I am unable to provide the answer at this time, it is beyond my knowledge.” No Sources section appeared. | Pass. The FAQ dataset has no strata-title classification. |
+| how many leasehold properties are listed in Klang Valley | 567 of 3,030 Greater Klang Valley sales records were marked leasehold. Source shown was FAQ 27, *How many properties in Greater Klang Valley are freehold or leasehold?* | Pass. The count and scope match the cited FAQ. |
 
 ### Review still open
 
