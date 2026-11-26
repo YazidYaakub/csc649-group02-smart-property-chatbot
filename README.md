@@ -4,7 +4,7 @@ A domain-specific chatbot for answering questions about Klang Valley property us
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **OpenRouter trial · 26 November 2026 (MYT).** On `test-openrouter`, all 33 live cases returned a reply. After a prompt change, two targeted retests passed on inspection. All 27 offline tests passed.
+> **OpenRouter trial · 26 November 2026 (MYT).** On `test-openrouter`, all 33 live cases returned a reply. After a prompt change, two targeted retests passed on inspection. All 28 offline tests passed.
 
 ## 1. Purpose
 
@@ -150,7 +150,7 @@ The earlier Gemini run recorded 11 reviewed passes and 22 service errors. Its re
 
 ### Offline regression suite
 
-All 27 offline tests passed with mocked OpenRouter HTTP calls. They cover the backend and evaluation runner.
+All 28 offline tests passed, including a check that the evaluator defaults to the OpenRouter log. The tests mock OpenRouter HTTP calls.
 
 After installing dependencies, run the complete offline suite without API calls or embedding downloads:
 
@@ -164,10 +164,10 @@ Validate the question CSV without calling the backend:
 uv run python tests/run_tests.py
 ```
 
-To run the full evaluation, use the OpenRouter log. This command makes up to 33 live requests.
+The full evaluation makes up to 33 live requests and writes to the OpenRouter log by default. Use `--output` to choose another results file.
 
 ```bash
-uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation --output tests/evaluation_openrouter.csv
+uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation
 ```
 
 The runner appends one row per attempt and waits 15 seconds between cases. It records the run ID, model and backend fingerprint. Review cited answers against the expected facts and FAQ text. [OpenRouter log](tests/evaluation_openrouter.csv)
@@ -234,7 +234,7 @@ Never work directly on `main`. Make a **new branch for every change**, named `<t
 
 | Prefix | Use it when you… | Example |
 |--------|------------------|---------|
-| `feat/` | add something new | `feat/gemini-retrieval`, `feat/example-questions` |
+| `feat/` | add something new | `feat/openrouter-integration`, `feat/example-questions` |
 | `fix/` | fix a bug | `fix/empty-input-crash` |
 | `chore/` | tidy up, update docs, data or setup (no new feature) | `chore/update-readme`, `chore/add-30-qa-pairs` |
 | `perf/` | make it faster or better without new features | `perf/cache-embeddings` |

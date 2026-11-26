@@ -14,7 +14,7 @@ from pathlib import Path
 # locate test data independently of cd
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 QUESTIONS_PATH = PROJECT_ROOT / "tests" / "questions.csv"
-RESULTS_PATH = PROJECT_ROOT / "tests" / "evaluation_results.csv"
+RESULTS_PATH = PROJECT_ROOT / "tests" / "evaluation_openrouter.csv"
 PHASES = ("baseline", "retest", "evaluation")
 METADATA_FIELDS = ["run_id", "phase", "run_date", "model", "backend_sha256"]
 CASE_FIELDS = ["case_id", "question", "expected_answer", "in_scope"]
@@ -313,7 +313,7 @@ def main() -> None:
         "--output",
         type=Path,
         default=RESULTS_PATH,
-        help="Append to this results CSV; defaults to tests/evaluation_results.csv.",
+        help="Append to this results CSV. Defaults to tests/evaluation_openrouter.csv.",
     )
     parser.add_argument(
         "--phase",

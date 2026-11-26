@@ -23,17 +23,17 @@ MiniLM ranked the maintenance-fee FAQ first. It explicitly says the dataset excl
 
 Record the manual verdicts against the saved replies and cited FAQs. For case 24, the reply gives the correct Cyberjaya median rent of RM 1,325 but omits the 516-record sample. For case 30, it gives 163 leasehold properties without explaining that the count applies to the Shah Alam mukim. Only 77 records explicitly name Shah Alam in the postal address.
 
-All 27 offline tests passed after the tests were updated to mock OpenRouter HTTP calls. These tests cover parsing, source checks, error handling and result recording. The live runs above provide the evidence for answer quality.
+All 28 offline tests passed in a fresh environment. They cover parsing, source checks, error handling, result recording and the default OpenRouter output path. The live runs above provide the evidence for answer quality.
 
 ### Reproduce the OpenRouter run
 
 Run the full evaluation from the repository root.
 
 ```bash
-uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation --output tests/evaluation_openrouter.csv
+uv run python tests/run_tests.py --run --start 1 --limit 33 --phase evaluation
 ```
 
-For a targeted retest, set `--start` to the case number, `--limit 1` and `--phase retest`. Keep the same output path. Each invocation appends a new run ID.
+The runner writes to `tests/evaluation_openrouter.csv` by default. Use `--output` to choose another file. For a targeted retest, set `--start` to the case number, `--limit 1` and `--phase retest`. Each invocation appends rows under a new run ID.
 
 ## Earlier Gemini evaluations
 
@@ -143,6 +143,8 @@ Case 13’s successful retest used updated local API credentials and the same mo
 
 ## Historical Gemini runner commands
 
+These commands document the Gemini checkout used for the earlier runs.
+
 From the repository folder, validate inputs without API calls:
 
 ```bash
@@ -155,7 +157,7 @@ Run a selected batch:
 uv run python tests/run_tests.py --run --start 1 --limit 2
 ```
 
-The default output is `tests/evaluation_results.csv`. Each invocation appends
+The Gemini checkout used `tests/evaluation_results.csv` by default. Each invocation appended
 under a new run ID and prints that ID. `--phase` accepts `baseline`, `retest`
 or `evaluation` (the default). For example, a targeted retest uses:
 
