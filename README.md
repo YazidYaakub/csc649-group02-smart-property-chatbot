@@ -66,7 +66,7 @@ The source note is in [data/datasource_note.md](data/datasource_note.md).
 1. Validate required columns, missing/blank values, duplicate Q&A pairs and a minimum of 30 valid pairs.
 2. Trim question/answer whitespace and retain row alignment when building the index.
 3. Treat each FAQ pair as one context unit; embed its question.
-4. Send only the retrieved FAQ questions/answers and the user's question to the model through OpenRouter. The raw listings stay local.
+4. Send the question and retrieved FAQ pairs to OpenRouter. When chat context clarifies the question, include the clarification. The raw listings stay local.
 
 Repository-wide raw-data privacy/sanitisation sign-off remains to be confirmed with the data owners before public release. FAQ-only context selection does not replace that check.
 
@@ -139,7 +139,7 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 - **Approximate counts.** Some counts depend on how a place name is matched in the raw data (e.g. area name vs full address), so a different filter can give a slightly different number.
 - **Retrieval mistakes.** If the closest FAQ question is the wrong one, the answer will be wrong or the bot will refuse. Similar place names can be confused.
 - **English-focused retrieval.** The selected MiniLM model is intended for English text; Malay retrieval/answer quality has not been evaluated.
-- **No conversation memory.** Each question is answered on its own; follow-up questions like "what about Cyberjaya?" are not linked to the previous question.
+- **Short conversation context.** OpenRouter can use the last four messages in the current chat to clarify a follow-up before FAQ search. This takes one additional request when recent context is available. If clarification fails, the app asks for the full question in a new chat.
 - **Service access.** Answers require an OpenRouter key, network access and available model quota. If the request fails, the UI displays an error without sources.
 
 ## 7. Evaluation
@@ -202,6 +202,12 @@ Install [uv](https://docs.astral.sh/uv/) and create an [OpenRouter API key](http
    ```
 
 Open the local URL printed in Terminal. The first question may take longer while MiniLM loads. Later questions reuse the FAQ index. Restart the app after editing the FAQ or backend.
+
+To save chat messages, cited FAQ questions, and request timing to `app.log`, start the app with this command on macOS or Linux. Each turn has an ID shared by its question, backend activity, and reply.
+
+```bash
+uv run python -u app/app.py 2>&1 | tee -a app.log
+```
 
 ### Adding a new library
 

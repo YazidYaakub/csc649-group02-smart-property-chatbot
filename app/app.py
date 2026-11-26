@@ -5,8 +5,11 @@ Run from the project folder:  python app/app.py
 Then open the link it prints, e.g. http://127.0.0.1:7860
 """
 
+import logging
 import sys
+from contextvars import ContextVar
 from pathlib import Path
+from uuid import uuid4
 
 import gradio as gr
 
@@ -17,6 +20,8 @@ from src.chatbot import answer
 
 
 EMPTY_INPUT_HINT = "Please type a property question or choose one of the examples."
+chat_logger = logging.getLogger("chat")
+chat_turn = ContextVar("chat_turn", default="-")
 
 FAQ_EXAMPLES = [
     "What types of properties are listed in Greater Klang Valley?",
@@ -31,12 +36,23 @@ FAQ_EXAMPLES = [
 ]
 
 
+def add_chat_turn(record: logging.LogRecord) -> bool:
+    record.chat_turn = chat_turn.get()
+    return True
+
+
 def respond(message, history):
     question = (message or "").strip()
     if not question:
         return EMPTY_INPUT_HINT
 
-    reply, sources = answer(question)
+    token = chat_turn.set(uuid4().hex[:8])
+    try:
+        chat_logger.info("USER %r", question)
+        reply, sources = answer(question, history=history)
+        chat_logger.info("ASSISTANT %r | sources=%r", reply, sources)
+    finally:
+        chat_turn.reset(token)
 
     if not sources:
         return reply
@@ -46,6 +62,19 @@ def respond(message, history):
 
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="%(asctime)s %(levelname)-7s [%(chat_turn)s] %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        force=True,
+    )
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(add_chat_turn)
+    chat_logger.setLevel(logging.INFO)
+    logger = logging.getLogger("src.chatbot")
+    logger.setLevel(logging.INFO)
+    logger.info("KV Property Chatbot starting")
+
     gr.ChatInterface(
         fn=respond,
         title="KV Property Chatbot",
