@@ -5,7 +5,6 @@ description = "CSC649 group project: domain chatbot using RAG"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "google-genai>=2.34.0",
     "gradio>=6.31.0",
     "httpx>=0.28.1",
     "pandas>=3.1.0",

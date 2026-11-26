@@ -4,12 +4,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
 import pandas as pd
-from google.genai import errors
 
 from src.chatbot import REFUSAL, answer, parse_response
 from src.data_loader import load_faq
@@ -110,7 +108,7 @@ class AnswerGuardTests(unittest.TestCase):
             patch("src.chatbot.load_dotenv") as load_env,
             patch("src.chatbot.os.getenv", return_value="test-key") as get_key,
             patch("src.chatbot.retrieve") as retrieve,
-            patch("src.chatbot.genai.Client") as client,
+            patch("src.openrouter_api.httpx.post") as client,
         ):
             for question in ("", "   ", None, 123, False):
                 with self.subTest(question=question):
@@ -131,7 +129,7 @@ class AnswerGuardTests(unittest.TestCase):
             patch("src.chatbot.load_dotenv"),
             patch("src.chatbot.os.getenv", return_value=None),
             patch("src.chatbot.retrieve") as retrieve,
-            patch("src.chatbot.genai.Client") as client,
+            patch("src.openrouter_api.httpx.post") as client,
         ):
             reply, sources = answer(
                 "What is the cheapest terrace house in Penang?"
@@ -159,7 +157,7 @@ class AnswerGuardTests(unittest.TestCase):
                     patch("src.chatbot.load_dotenv"),
                     patch("src.chatbot.os.getenv", return_value="test-key"),
                     patch("src.chatbot.retrieve", side_effect=failure),
-                    patch("src.chatbot.genai.Client") as client,
+                    patch("src.openrouter_api.httpx.post") as client,
                 ):
                     reply, sources = answer(
                         "What is the cheapest terrace house in Penang?"
@@ -196,11 +194,17 @@ class AnswerServiceTests(unittest.TestCase):
             patch("src.chatbot.retrieve", return_value=self.rows)
         )
 
-        factory = self.enterContext(patch("src.chatbot.genai.Client"))
+        self.generate = self.enterContext(patch("src.openrouter_api.httpx.post"))
+        self.request = httpx.Request(
+            "POST", "https://openrouter.ai/api/v1/chat/completions"
+        )
 
-        # production uses the client inside a with block
-        client = factory.return_value.__enter__.return_value
-        self.generate = client.models.generate_content
+    def response(self, text):
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": text}}]},
+            request=self.request,
+        )
 
     def test_api_errors_return_safe_messages_without_sources(self):
         expected_messages = {
@@ -217,9 +221,10 @@ class AnswerServiceTests(unittest.TestCase):
         for status, expected in expected_messages.items():
             with self.subTest(status=status):
                 self.generate.reset_mock()
-                self.generate.side_effect = errors.APIError(
+                self.generate.return_value = httpx.Response(
                     status,
-                    {"error": {"message": "PRIVATE INTERNAL DETAIL"}},
+                    json={"error": {"message": "PRIVATE INTERNAL DETAIL"}},
+                    request=self.request,
                 )
 
                 reply, sources = answer(
@@ -278,7 +283,7 @@ class AnswerServiceTests(unittest.TestCase):
         for response_text in invalid_responses:
             with self.subTest(response_text=response_text):
                 self.generate.reset_mock()
-                self.generate.return_value = SimpleNamespace(
+                self.generate.return_value = self.response(
                     text=response_text
                 )
 
@@ -294,7 +299,7 @@ class AnswerServiceTests(unittest.TestCase):
 
     def test_valid_answer_preserves_reply_and_selected_source(self):
         # pass a valid fake response through the complete answer path
-        self.generate.return_value = SimpleNamespace(
+        self.generate.return_value = self.response(
             text=json.dumps({
                 "reply": "RM 278,000 in Juru Heights.",
                 "source_ids": [25, 25],
@@ -324,7 +329,7 @@ class AnswerServiceTests(unittest.TestCase):
         for question in questions:
             with self.subTest(question=question):
                 self.generate.reset_mock()
-                self.generate.return_value = SimpleNamespace(
+                self.generate.return_value = self.response(
                     text=json.dumps({"reply": REFUSAL, "source_ids": []})
                 )
 
@@ -333,7 +338,7 @@ class AnswerServiceTests(unittest.TestCase):
                 self.assertEqual(reply, REFUSAL)
                 self.assertEqual(sources, [])
                 self.generate.assert_called_once()
-                prompt = self.generate.call_args.kwargs["contents"]
+                prompt = self.generate.call_args.kwargs["json"]["messages"][1]["content"]
                 self.assertIn(question, prompt)
                 self.assertIn("RM 278,000 in Juru Heights.", prompt)
 

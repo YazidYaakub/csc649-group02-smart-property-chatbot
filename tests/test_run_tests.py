@@ -201,7 +201,7 @@ class RecordingTests(unittest.TestCase):
         original_import = builtins.__import__
 
         def guarded_import(name, *args, **kwargs):
-            if name == "src.chatbot" or name.startswith("google.genai"):
+            if name in {"src.chatbot", "src.openrouter_api"}:
                 raise AssertionError("Validation imported the AI backend.")
             return original_import(name, *args, **kwargs)
 
@@ -231,7 +231,7 @@ class RecordingTests(unittest.TestCase):
 
     def test_cli_batch_and_phase_with_fake_backend(self):
         backend = types.ModuleType("src.chatbot")
-        backend.GEMINI_MODEL = "fake-model"
+        backend.MODEL = "fake-model"
         backend.REFUSAL = REFUSAL
         backend.answer = Mock(return_value=("Expected fact", ["FAQ"]))
         argv = [
@@ -254,13 +254,32 @@ class RecordingTests(unittest.TestCase):
         runner.validate_metadata(second)
         self.assertNotEqual(first["run_id"], second["run_id"])
 
+    def test_cli_defaults_to_openrouter_log(self):
+        backend = types.ModuleType("src.chatbot")
+        backend.MODEL = "fake-model"
+        backend.REFUSAL = REFUSAL
+        backend.answer = Mock()
+        argv = ["run_tests.py", "--run", "--limit", "1"]
+        with (
+            patch.dict(sys.modules, {"src.chatbot": backend}),
+            patch.object(sys, "argv", argv),
+            patch.object(runner, "run_cases", return_value=1) as run_cases,
+            redirect_stdout(self.console),
+        ):
+            runner.main()
+
+        self.assertEqual(
+            run_cases.call_args.args[1], SCRIPT_PATH.with_name("evaluation_openrouter.csv")
+        )
+        backend.answer.assert_not_called()
+
     def test_historical_evidence_is_retained(self):
         historical = {
             "baseline_batch_1": 2, "baseline_batch_2": 18,
             "retest_1": 2, "retest_2": 1, "retest_3": 1,
         }
         rows = [
-            row for row in runner.read_results(runner.RESULTS_PATH)
+            row for row in runner.read_results(SCRIPT_PATH.with_name("evaluation_results.csv"))
             if row["run_id"] in historical
         ]
         self.assertEqual(len(rows), 24)

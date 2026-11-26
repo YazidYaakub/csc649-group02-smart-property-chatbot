@@ -9,20 +9,16 @@ from pathlib import Path
 import httpx
 import pandas as pd
 from dotenv import load_dotenv
-from google import genai
-from google.genai import errors, types
 from sentence_transformers import util
 
 from src.embedding_index import get_embedder, get_faq_index
+from src.openrouter_api import OPENROUTER_MODEL as MODEL, generate_reply
 
 # scope: approved FAQ dataset
 DOMAIN = "Malaysian property information from the approved FAQ dataset"
 
 # refusal message
 REFUSAL = "I am unable to provide the answer at this time, it is beyond my knowledge."
-
-# confirmed working Gemini model
-GEMINI_MODEL = "gemini-3.6-flash"
 
 # system prompt : define scope, rules and answer style
 SYSTEM_PROMPT = f"""You are a helpful FAQ assistant about {DOMAIN}.
@@ -37,9 +33,13 @@ explicitly support its current status. A historical snapshot or a statement
 that the dataset excludes that information does not answer such a request.
 If current information is unavailable, use the exact refusal above.
 
-For other questions covered by an FAQ about dataset limitations, you may
-explain those limitations using that FAQ as the supporting source.
-The current or live information rule takes priority.
+If the user asks for information and a retrieved FAQ explicitly says
+the dataset excludes it, explain that limitation and cite the FAQ.
+Treat this as a supported answer. For example, when the FAQ says the
+dataset excludes a recurring fee, say the dataset does not include the fee.
+A word such as "monthly" describes frequency and does not by itself ask
+for current or live information. The current or live information rule
+above still takes priority.
 
 Do not invent facts, numbers, sources or links.
 Preserve the amounts, units and locations stated in the context.
@@ -103,18 +103,18 @@ def parse_response(
     # decode LLM API JSON response and validate its structure
     data = json.loads(text)
     if not isinstance(data, dict):
-        raise ValueError("Gemini returned an invalid response structure.")
+        raise ValueError("The AI service returned an invalid response structure.")
 
     reply = data.get("reply")
     source_ids = data.get("source_ids")
 
     if not isinstance(reply, str) or not reply.strip():
-        raise ValueError("Gemini returned no answer.")
+        raise ValueError("The AI service returned no answer.")
 
     if not isinstance(source_ids, list) or any(
         type(source_id) is not int for source_id in source_ids
     ):
-        raise ValueError("Gemini returned invalid source IDs.")
+        raise ValueError("The AI service returned invalid source IDs.")
 
     reply = reply.strip()
     if reply == REFUSAL:
@@ -149,7 +149,7 @@ def answer(question: str) -> tuple[str, list[str]]:
     # load project configuration and API key from .env file
     env_path = Path(__file__).resolve().parent.parent / ".env"
     load_dotenv(env_path)
-    key = os.getenv("GEMINI_API_KEY")
+    key = os.getenv("OPENROUTER_API_KEY")
 
     # missing API key notification
     if not key:
@@ -197,29 +197,12 @@ def answer(question: str) -> tuple[str, list[str]]:
 
     # limit waiting time and handle API failures
     try:
-        with genai.Client(
-            api_key=key,
-            http_options=types.HttpOptions(
-                timeout=120000,
-                retry_options=types.HttpRetryOptions(
-                    attempts=2,
-                    initial_delay=2,
-                    http_status_codes=[500, 502, 503, 504],
-                ),
-            ),
-        ) as client:
-            response = client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=instructions,
-                    response_mime_type="application/json",
-                    response_json_schema=response_schema,
-                ),
-            )
-    except errors.APIError as error:
+        content = generate_reply(key, instructions, prompt, response_schema)
+        return parse_response(content, rows)
+    except httpx.HTTPStatusError as error:
+        status = error.response.status_code
         # notify user when service access or configuration fails
-        if error.code in (400, 401, 403):
+        if status in (400, 401, 403):
             return (
                 "The AI service could not accept this request. "
                 "Please contact the development team.",
@@ -237,7 +220,7 @@ def answer(question: str) -> tuple[str, list[str]]:
         # return safe message without raw error details
         return (
             messages.get(
-                error.code,
+                status,
                 "The AI service could not complete your request. Please try again later.",
             ),
             [],
@@ -257,9 +240,6 @@ def answer(question: str) -> tuple[str, list[str]]:
             [],
         )
 
-    # validate answer content and supporting source IDs
-    try:
-        return parse_response(response.text or "", rows)
     except (ValueError, TypeError):
         # handle empty or invalid AI responses
         return (

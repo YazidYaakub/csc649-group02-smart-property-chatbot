@@ -14,7 +14,7 @@ from pathlib import Path
 # locate test data independently of cd
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 QUESTIONS_PATH = PROJECT_ROOT / "tests" / "questions.csv"
-RESULTS_PATH = PROJECT_ROOT / "tests" / "evaluation_results.csv"
+RESULTS_PATH = PROJECT_ROOT / "tests" / "evaluation_openrouter.csv"
 PHASES = ("baseline", "retest", "evaluation")
 METADATA_FIELDS = ["run_id", "phase", "run_date", "model", "backend_sha256"]
 CASE_FIELDS = ["case_id", "question", "expected_answer", "in_scope"]
@@ -313,7 +313,7 @@ def main() -> None:
         "--output",
         type=Path,
         default=RESULTS_PATH,
-        help="Append to this results CSV; defaults to tests/evaluation_results.csv.",
+        help="Append to this results CSV. Defaults to tests/evaluation_openrouter.csv.",
     )
     parser.add_argument(
         "--phase",
@@ -355,10 +355,10 @@ def main() -> None:
 
     # allow direct execution to import the project's backend
     sys.path.insert(0, str(PROJECT_ROOT))
-    from src.chatbot import GEMINI_MODEL, REFUSAL, answer
+    from src.chatbot import MODEL, REFUSAL, answer
 
-    metadata = make_run_metadata(GEMINI_MODEL, args.phase)
-    print(f"Model: {GEMINI_MODEL}")
+    metadata = make_run_metadata(MODEL, args.phase)
+    print(f"Model: {MODEL}")
     print(f"Run ID: {metadata['run_id']}")
     print(
         f"Running cases {selected[0]['case_id']} "
