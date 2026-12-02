@@ -41,6 +41,26 @@ def add_chat_turn(record: logging.LogRecord) -> bool:
     return True
 
 
+def text_history(history):
+    """Convert Gradio text blocks to plain text for the backend."""
+    messages = []
+    for message in history or []:
+        content = message.get("content")
+        if isinstance(content, list):
+            content = "\n".join(
+                block["text"]
+                for block in content
+                if isinstance(block, dict)
+                and block.get("type") == "text"
+                and isinstance(block.get("text"), str)
+            )
+
+        if isinstance(content, str) and content.strip():
+            messages.append({"role": message["role"], "content": content})
+
+    return messages
+
+
 def respond(message, history):
     question = (message or "").strip()
     if not question:
@@ -49,7 +69,7 @@ def respond(message, history):
     token = chat_turn.set(uuid4().hex[:8])
     try:
         chat_logger.info("USER %r", question)
-        reply, sources = answer(question, history=history)
+        reply, sources = answer(question, history=text_history(history))
         chat_logger.info("ASSISTANT %r | sources=%r", reply, sources)
     finally:
         chat_turn.reset(token)
