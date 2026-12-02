@@ -1,6 +1,6 @@
 import httpx
 
-OPENROUTER_MODEL = "liquid/lfm-3-1.7b:free"
+OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 

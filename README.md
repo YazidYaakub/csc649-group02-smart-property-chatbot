@@ -121,7 +121,7 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 
 | Setting | Current value |
 |---|---|
-| Generation model | `liquid/lfm-3-1.7b:free` in `src/openrouter_api.py` |
+| Generation model | `nvidia/nemotron-3.5-super-vl:free` in `src/openrouter_api.py` |
 | Integration | HTTPX POST to OpenRouter’s `/api/v1/chat/completions` |
 | API credential | `OPENROUTER_API_KEY` from the project-root `.env` or the process environment |
 | Request timeout | 30 seconds per HTTPX network operation |
@@ -144,7 +144,7 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 
 ## 7. Evaluation
 
-On 26 November 2026 (MYT), Qaiyum ran 33 cases against the 54-pair FAQ. All 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers for review and one received a refusal. There were zero service errors. A revised prompt later passed targeted checks for cases 13 and 16. The full run used the earlier prompt. [Results and review notes](docs/evaluation.md)
+On 26 November 2026 (MYT), Qaiyum ran 33 cases against the 54-pair FAQ using `liquid/lfm-3-1.7b:free`. All 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers for review and one received a refusal. There were zero service errors. A revised prompt later passed targeted checks for cases 13 and 16. The full run used the earlier prompt. [Results and review notes](docs/evaluation.md)
 
 The earlier Gemini run recorded 11 reviewed passes and 22 service errors. Its results are kept in [the Gemini log](tests/evaluation_results.csv).
 
