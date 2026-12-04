@@ -4,7 +4,9 @@ A domain-specific chatbot for answering questions about Klang Valley property us
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **OpenRouter trial · 26 November 2026 (MYT).** On `test-openrouter`, all 33 live cases returned a reply. After a prompt change, two targeted retests passed on inspection. All 28 offline tests passed.
+> **Current model:** `nvidia/nemotron-3.5-super-vl:free` via OpenRouter (switched on 2 December 2026). The 26 November live evaluation used the previous model, `liquid/lfm-3-1.7b:free`. All 28 offline tests pass.
+
+**Demo video:** _link to be added_ · **Slides:** [docs/](docs/) · **Test cases:** [docs/test-cases.md](docs/test-cases.md)
 
 ## 1. Purpose
 
@@ -144,7 +146,9 @@ Source strings are supporting **FAQ questions**, not external source URLs. Numer
 
 ## 7. Evaluation
 
-On 26 November 2026 (MYT), Qaiyum ran 33 cases against the 54-pair FAQ using `liquid/lfm-3-1.7b:free`. All 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers for review and one received a refusal. There were zero service errors. A revised prompt later passed targeted checks for cases 13 and 16. The full run used the earlier prompt. [Results and review notes](docs/evaluation.md)
+On 4 December 2026, 10 chatbot test cases were run on `nvidia/nemotron-3.5-super-vl:free`: **8/10 passed**. Intent accuracy, response relevance, context retention and task completion all passed. Both sentiment cases failed, and the UX peer review averaged 4/5. [Test cases](docs/test-cases.md)
+
+On 26 November 2026 (MYT), Qaiyum ran 33 cases against the 54-pair FAQ using the previous model, `liquid/lfm-3-1.7b:free`. The app now uses `nvidia/nemotron-3.5-super-vl:free`. All 15 unsupported questions received the exact refusal. Of the 18 supported questions, 17 returned cited answers for review and one received a refusal. There were zero service errors. A revised prompt later passed targeted checks for cases 13 and 16. The full run used the earlier prompt. [Results and review notes](docs/evaluation.md)
 
 The earlier Gemini run recorded 11 reviewed passes and 22 service errors. Its results are kept in [the Gemini log](tests/evaluation_results.csv).
 
@@ -180,16 +184,16 @@ The runner appends one row per attempt and waits 15 seconds between cases. It re
 | `src/` | The chatbot "brain": loading the FAQ, finding similar questions, the system prompt, calling OpenRouter | Backend Developer |
 | `app/` | The user interface (chat window) | Frontend Developer |
 | `tests/` | Test questions with expected answers, plus a script that checks them | Domain Specialist + Leader |
-| `docs/` | Architecture diagram, slides, meeting notes | Everyone |
+| `docs/` | Architecture, evaluation report, test cases and presentation slides | Everyone |
 
 ## 9. How to run
 
 Install [uv](https://docs.astral.sh/uv/) and create an [OpenRouter API key](https://openrouter.ai/settings/keys).
 
-1. Clone the project and select the trial branch.
+1. Clone the project.
 
    ```bash
-   git clone --branch test-openrouter https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot.git
+   git clone https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot.git
    cd csc649-group02-smart-property-chatbot
    ```
 

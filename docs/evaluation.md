@@ -1,5 +1,7 @@
 # Chatbot evaluation
 
+> **Model change.** On 2 December 2026 the app switched to `nvidia/nemotron-3.5-super-vl:free`. The live results below were recorded with the previous model, `liquid/lfm-3-1.7b:free`, and have not been re-run on the new model. The 10 chatbot test cases were re-run on nemotron on 4 December 2026 (8/10 passed); see [test-cases.md](test-cases.md).
+
 ## OpenRouter trial · 26 November 2026 (MYT)
 
 Qaiyum tested `liquid/lfm-3-1.7b:free` on `test-openrouter` using 54 approved FAQs and 33 evaluation questions. In Gradio, the model answered the Greater Klang Valley property-types question with 3,030 sales records and the matching FAQ. It gave the required refusal for the Selangor strata-title question.

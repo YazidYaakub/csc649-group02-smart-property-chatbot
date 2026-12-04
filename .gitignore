@@ -13,6 +13,9 @@ venv/
 *.safetensors
 .cache/
 
+# Gradio runtime files (auto-generated)
+.gradio/
+
 # Mac
 .DS_Store
 
