@@ -4,7 +4,7 @@ A domain-specific chatbot for answering questions about Klang Valley property us
 
 Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
 
-> **Current model:** `nvidia/nemotron-3.5-super-vl:free` via OpenRouter (switched on 2 December 2026). The 26 November live evaluation used the previous model, `liquid/lfm-3-1.7b:free`. All 28 offline tests pass.
+> **Current model:** `nvidia/nemotron-3.5-super-vl:free` via OpenRouter.
 
 **Demo video:** _link to be added_ · **Slides:** [docs/](docs/) · **Test cases:** [docs/test-cases.md](docs/test-cases.md)
 
@@ -41,7 +41,7 @@ This is a **property FAQ assistant**. The chatbot **does not provide**:
 
 | Member | GitHub account                                | Role               | Main responsibilities                                                  |
 | ------ | --------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
-| Yazid  | [YazidYaakub](https://github.com/YazidYaakub) | Project Leader     | Issues, board, coordination, README, integration, submission           |
+| Yazid  | [YazidYaakub](https://github.com/YazidYaakub) | Project Leader     | Issues, board, README                                                  |
 | Zubair | [ZubairAzimm](https://github.com/ZubairAzimm) | Domain Specialist  | Dataset preparation, source documentation, expected answers            |
 | Qaiyum | [qai94](https://github.com/qai94)             | Backend Developer  | Data validation, retrieval, model integration, prompts, error handling |
 | Syafiq | [mohdsyafiq](https://github.com/mohdsyafiq)   | Frontend Developer | Chat interface, guidance, examples, source presentation                |
