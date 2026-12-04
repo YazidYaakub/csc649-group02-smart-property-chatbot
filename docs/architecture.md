@@ -23,7 +23,7 @@ flowchart TD
 | [FAQ dataset](../data/faq.csv) and [loader](../src/data_loader.py) | Supply the facts used at runtime. The loader checks the question and answer columns, rejects missing or blank text and duplicate pairs, and requires at least 30 pairs.                  |
 | [MiniLM index](../src/embedding_index.py)                          | Encodes FAQ questions on the CPU with `sentence-transformers/all-MiniLM-L6-v2`. The process reuses the model and FAQ vectors across requests.                                            |
 | [Python backend](../src/chatbot.py)                                | Ranks FAQ questions by cosine similarity using normalized vectors, builds the prompt from the three closest pairs, and checks the returned reply before returning it to Gradio.              |
-| [OpenRouter client](../src/openrouter_api.py) | Sends one HTTPX request to `liquid/lfm-3-1.7b:free` with a strict JSON schema and a 30-second HTTPX timeout. It extracts the reply for the backend to validate. |
+| [OpenRouter client](../src/openrouter_api.py) | Sends one HTTPX request to `nvidia/nemotron-3.5-super-vl:free` with a strict JSON schema and a 30-second HTTPX timeout. It extracts the reply for the backend to validate. |
 
 ## How a question becomes an answer
 
