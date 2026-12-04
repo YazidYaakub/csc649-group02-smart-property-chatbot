@@ -6,7 +6,7 @@ Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** 
 
 > **Current model:** `nvidia/nemotron-3.5-super-vl:free` via OpenRouter.
 
-**Demo video:** _link to be added_ · **Slides:** [docs/](docs/) · **Test cases:** [docs/test-cases.md](docs/test-cases.md)
+**Demo video:** [Youtube](https://youtu.be/TgO4EvhJEu0) · **Slides:** [docs/](docs/) · **Test cases:** [docs/test-cases.md](docs/test-cases.md)
 
 ## 1. Purpose
 
