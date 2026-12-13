@@ -1,12 +1,72 @@
-# KV Property Chatbot
+<div align="center">
 
-A domain-specific chatbot for answering questions about Klang Valley property using a curated FAQ dataset and Retrieval-Augmented Generation (RAG).
+# 🏘️ KV Property Chatbot
 
-Developed by **Group 02** for **CSC649 — Special Topics in Computer Science** (NBCS2309A)
+**Ask questions about Greater Klang Valley property and get short answers with cited sources.**
 
-> **Current model:** `nvidia/nemotron-3.5-super-vl:free` via OpenRouter.
+[![Open the live demo on Hugging Face Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-lg.svg)](https://huggingface.co/spaces/yazidyaakub/kv-property-chatbot)
 
-**Demo video:** [Youtube](https://youtu.be/TgO4EvhJEu0) · **Slides:** [docs/](docs/) · **Test cases:** [docs/test-cases.md](docs/test-cases.md)
+[![Deploy to Hugging Face Space](https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot/actions/workflows/deploy-space.yml/badge.svg)](https://github.com/YazidYaakub/csc649-group02-smart-property-chatbot/actions/workflows/deploy-space.yml)
+[![Demo video](https://img.shields.io/badge/Demo_video-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/TgO4EvhJEu0)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Gradio](https://img.shields.io/badge/UI-Gradio-F97316?logo=gradio&logoColor=white)](https://www.gradio.app/)
+[![Model: Nemotron via OpenRouter](https://img.shields.io/badge/LLM-Nemotron_via_OpenRouter-76B900?logo=nvidia&logoColor=white)](https://openrouter.ai/)
+[![Retrieval: MiniLM](https://img.shields.io/badge/Retrieval-all--MiniLM--L6--v2-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+[![FAQ pairs: 54](https://img.shields.io/badge/FAQ_pairs-54-2563EB)](data/faq.csv)
+[![Offline tests: 28](https://img.shields.io/badge/Offline_tests-28_passing-16A34A)](#offline-regression-suite)
+
+**Group 02** · **CSC649 Special Topics in Computer Science** · NBCS2309A
+
+</div>
+
+---
+
+## 🔗 Quick links
+
+| | |
+|---|---|
+| 🚀 **Live demo** | **https://huggingface.co/spaces/yazidyaakub/kv-property-chatbot** |
+| 🎬 **Demo video** | [YouTube](https://youtu.be/TgO4EvhJEu0) |
+| 🧪 **Test cases and UX review** | [docs/test-cases.md](docs/test-cases.md) |
+| 📊 **Evaluation history** | [docs/evaluation.md](docs/evaluation.md) |
+| 🏗️ **Architecture** | [docs/architecture.md](docs/architecture.md) |
+| 📋 **Project board** | [GitHub Projects](https://github.com/users/YazidYaakub/projects/3) |
+
+> **Note:** the live demo runs on free hosting. If it has been idle, the first visit can take a minute or two to wake up.
+
+### 💬 Try these questions
+
+| Question | What it shows |
+|---|---|
+| *What is the lowest asking price for a terrace house in Subang Jaya?* | An answer with its FAQ source |
+| *And the highest?* (ask straight after) | Follow-up questions keep the context |
+| *What is the median monthly rent for condos in Cyberjaya?* | Rental data |
+| *Should I buy a condo in Mont Kiara now or wait until next year?* | The standard refusal for out-of-scope advice |
+
+### ⚙️ Tech stack
+
+| Part | Tool |
+|---|---|
+| Chat interface | Gradio |
+| FAQ search | `all-MiniLM-L6-v2` (sentence-transformers, runs on CPU) |
+| Answer generation | `nvidia/nemotron-3.5-super-vl:free` via OpenRouter |
+| Hosting and CI/CD | Hugging Face Spaces, deployed by GitHub Actions on every merge to `main` |
+
+## Contents
+
+1. [Purpose](#1-purpose)
+2. [Scope](#2-scope)
+3. [Team and responsibilities](#3-team-and-responsibilities)
+4. [Dataset](#4-dataset)
+5. [How it works (architecture)](#5-how-it-works-architecture)
+6. [Limitations](#6-limitations)
+7. [Evaluation](#7-evaluation)
+8. [Folder structure](#8-folder-structure)
+9. [How to run](#9-how-to-run)
+10. [How to work on this repo](#10-how-to-work-on-this-repo-please-read)
+11. [Important dates](#11-important-dates)
+
+---
 
 ## 1. Purpose
 
@@ -215,7 +275,7 @@ uv run python -u app/app.py 2>&1 | tee -a app.log
 
 ### Deployment (Hugging Face Space)
 
-Live demo: https://huggingface.co/spaces/yazidyaakub/kv-property-chatbot
+The live demo is at [huggingface.co/spaces/yazidyaakub/kv-property-chatbot](https://huggingface.co/spaces/yazidyaakub/kv-property-chatbot).
 
 Every merge to `main` runs `.github/workflows/deploy-space.yml`. It runs the offline test suite and, if it passes, uploads `src/`, `app/app.py`, `data/faq.csv` and the files in `deploy/space/` to the Space. You can also start it by hand from the repository's Actions tab.
 
