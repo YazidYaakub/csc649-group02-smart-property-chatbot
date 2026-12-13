@@ -213,6 +213,16 @@ To save chat messages, cited FAQ questions, and request timing to `app.log`, sta
 uv run python -u app/app.py 2>&1 | tee -a app.log
 ```
 
+### Deployment (Hugging Face Space)
+
+Live demo: https://huggingface.co/spaces/yazidyaakub/kv-property-chatbot
+
+Every merge to `main` runs `.github/workflows/deploy-space.yml`. It runs the offline test suite and, if it passes, uploads `src/`, `app/app.py`, `data/faq.csv` and the files in `deploy/space/` to the Space. You can also start it by hand from the repository's Actions tab.
+
+- `deploy/space/app.py` adds the ZeroGPU setup the free Space hardware needs, then runs `app/app.py` unchanged.
+- `deploy/space/requirements.txt` is the Space's own short dependency list. Do not list `gradio`, `spaces` or `torch` there. If you add a library to the app, add it here too.
+- The workflow needs a write-access Hugging Face token saved as the `HF_TOKEN` repository secret. The OpenRouter key is a separate secret stored in the Space settings.
+
 ### Adding a new library
 
 ```bash
