@@ -1,0 +1,62 @@
+name: Deploy to Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# If two merges land close together, only the latest one deploys.
+concurrency:
+  group: deploy-hf-space
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SPACE_ID: yazidyaakub/kv-property-chatbot
+
+jobs:
+  test:
+    name: Offline tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run offline test suite (no API calls)
+        run: uv run python -m unittest discover -s tests -p 'test_*.py' -v
+
+  deploy:
+    name: Upload to Space
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble Space files
+        run: |
+          mkdir -p build/app build/data
+          cp -r src build/
+          cp app/app.py build/app/
+          cp data/faq.csv build/data/
+          cp deploy/space/README.md deploy/space/requirements.txt deploy/space/app.py build/
+          find build -name '__pycache__' -prune -exec rm -rf {} +
+          find build -type f | sort
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          uvx --from huggingface_hub hf upload "$SPACE_ID" build . \
+            --repo-type space \
+            --delete "src/*" --delete "app/*" --delete "data/*" \
+            --commit-message "Deploy ${GITHUB_SHA::7} from GitHub Actions"
